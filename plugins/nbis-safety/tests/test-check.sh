@@ -183,6 +183,14 @@ out=$(verify)
 expect 'configured: unknown  network list is a hard limit'
 expect 'configured: unknown  no setting weakens the sandbox'
 refuse 'check.sh: line'
+# ... but the project alone can still break those rules, and then they say NO, not unknown
+setup "$(jq -c '.sandbox.excludedCommands = ["python3 *"] | .sandbox.enableWeakerNestedSandbox = true
+  | .permissions.defaultMode = "bypassPermissions"' <<<"$support")" ''
+out=$(verify); code=$?
+expect 'configured: NO  no command is excluded from the sandbox'
+expect 'configured: NO  no setting weakens the sandbox'
+expect 'configured: NO  permission checks are not bypassed'
+exit_is 1
 # lists add up across user, project and local settings, as in Claude Code; single values override
 setup "$support" '{"sandbox":{"excludedCommands":["python3 *"],"enableWeakerNestedSandbox":true}}'
 out=$(verify)

@@ -46,6 +46,11 @@ if [ -n "$verify" ]; then
     elif jq -e "$1" <<<"$3" >/dev/null 2>&1; then line "configured: yes  $2"
     else line "configured: NO  $2"; fi
   }
+  both() {   # conf on user and project settings together; when the sandbox hides the user file,
+    # the project alone can still break the rule, but never make it pass
+    if [ -z "$pbad" ] && [ -n "$ubad" ] && ! jq -e "$1" <<<"$pj" >/dev/null 2>&1; then line "configured: NO  $2"
+    else conf "$1" "$2" "$aj" "${pbad:-$ubad}"; fi
+  }
 
   # Read block: a harmless file with known content that safe-setup placed in a folder it blocks.
   what="reading a blocked project folder"
@@ -75,9 +80,9 @@ if [ -n "$verify" ]; then
   conf '.sandbox.enabled == true' "sandbox on in this project" "$pj" "$pbad"
   conf '.sandbox.failIfUnavailable == true' "Claude Code stops if the sandbox cannot start" "$pj" "$pbad"
   conf '.sandbox.allowUnsandboxedCommands == false' "a failed command is not retried outside the sandbox" "$pj" "$pbad"
-  conf '(.sandbox.excludedCommands // []) | length == 0' "no command is excluded from the sandbox" "$aj" "${pbad:-$ubad}"
-  conf '[.sandbox.filesystem.disabled, .sandbox.enableWeakerNestedSandbox, .sandbox.enableWeakerNetworkIsolation] | any(. == true) | not' "no setting weakens the sandbox" "$aj" "${pbad:-$ubad}"
-  conf '.permissions.defaultMode != "bypassPermissions"' "permission checks are not bypassed" "$aj" "${pbad:-$ubad}"
+  both '(.sandbox.excludedCommands // []) | length == 0' "no command is excluded from the sandbox"
+  both '[.sandbox.filesystem.disabled, .sandbox.enableWeakerNestedSandbox, .sandbox.enableWeakerNetworkIsolation] | any(. == true) | not' "no setting weakens the sandbox"
+  both '.permissions.defaultMode != "bypassPermissions"' "permission checks are not bypassed"
   if [ -n "$pbad" ] || jq -e '.sandbox.autoAllowBashIfSandboxed == false' <<<"$pj" >/dev/null; then
     conf '.autoMemoryEnabled == false' "memory off" "$pj" "$pbad"
   else line "not tested: memory off (NBIS's own open code keeps memory)"

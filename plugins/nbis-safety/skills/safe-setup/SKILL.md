@@ -324,8 +324,9 @@ Tell the user:
    copy.) It prints one line per protection:
    *configured*, *tested* or *not tested*. A protection with no line, or a
    run that Claude or auto mode declined, counts as not tested. The lines
-   about `~/.claude/settings.json` say *unknown* there, since the sandbox
-   hides home; step 1's `check.sh` shows those keys. Run it again when you
+   that need `~/.claude/settings.json` say *unknown* there, since the sandbox
+   hides home, unless the project's own settings already break the rule;
+   step 1's `check.sh` shows those keys. Run it again when you
    change settings or add data. Typed with `!` it runs outside the sandbox
    and reports NOT BLOCKED, which is expected there.
    Do not run the session in `bypassPermissions` mode: there, hosts outside the
