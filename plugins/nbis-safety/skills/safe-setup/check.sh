@@ -4,6 +4,7 @@
 # sandbox and permission-mode keys listed under "Existing sandbox settings": paths, hosts and
 # command patterns the user must review.
 # Usage: check.sh [project-dir]   (default: current directory)
+# shellcheck disable=SC2154  # $home is set in lib-project.sh, which shellcheck does not follow here
 set -u
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "${1:-.}" || exit 1
