@@ -90,7 +90,7 @@ support='{"sandbox":{"enabled":true,"failIfUnavailable":true,"autoAllowBashIfSan
   "filesystem":{"denyRead":["~/","./data","./.nbis-safety/blocked"],"allowRead":["."],"denyWrite":["./data"]},
   "network":{"allowedDomains":["pypi.org"]}},
   "permissions":{"deny":["Read(/data/**)","Edit(/data/**)","Read(/.nbis-safety/blocked/**)"]},"autoMemoryEnabled":false}'
-strict='{"sandbox":{"network":{"strictAllowlist":true}},"autoMode":{"classifyAllShell":true}}'
+strict='{"sandbox":{"network":{"strictAllowlist":true,"allowedDomains":["pypi.org"]}},"autoMode":{"classifyAllShell":true}}'
 setup() {   # $1: project settings, $2: user settings ('' for no file); places a readable canary
   echo "$1" > "$proj/.claude/settings.json"
   rm -f "$proj/.claude/settings.local.json" "$home/.claude/settings.json"
@@ -178,6 +178,15 @@ expect 'not tested: network (curl is not installed)'
 setup "$(jq -c '.sandbox.filesystem.denyRead -= ["./.nbis-safety/blocked"]' <<<"$support")" "$strict"
 out=$(verify)
 expect 'not tested: reading a blocked project folder'
+# strictAllowlist with no list beside it: every host is refused, the project's list included
+setup "$support" '{"sandbox":{"network":{"strictAllowlist":true}}}'
+out=$(verify); code=$?
+expect 'configured: yes  network list is a hard limit'
+expect 'configured: NO  hosts listed next to strictAllowlist in ~/.claude/settings.json'
+exit_is 1
+setup "$support" '{}'
+out=$(verify)
+refuse 'hosts listed next to strictAllowlist'
 # 4. sandbox off
 setup "$(jq -c '.sandbox.enabled = false' <<<"$support")" "$strict"
 out=$(verify); code=$?

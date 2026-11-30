@@ -100,6 +100,9 @@ if [ -n "$verify" ]; then
     | "configured: \(if any($deny[]; . == $rule) then "yes" else "NO" end)  data folder \(.key + 1) out of reach of shell commands and Claude'"'"'s file tools"' \
     <<<"$pj")
   conf '.sandbox.network.strictAllowlist == true' "network list is a hard limit" "$uj" "$ubad"
+  # strictAllowlist ignores a list in the project (VERIFICATION.md): without one beside it, every host is refused
+  jq -e '.sandbox.network.strictAllowlist == true' <<<"$uj" >/dev/null 2>&1 &&
+    conf '(.sandbox.network.allowedDomains // []) | length > 0' "hosts listed next to strictAllowlist in ~/.claude/settings.json" "$uj" ""
   conf '.autoMode.classifyAllShell == true' "every shell command goes through the classifier" "$uj" "$ubad"
 
   # Network: one host on the list, one not.
