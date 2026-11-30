@@ -105,12 +105,11 @@ if [ -n "$verify" ]; then
     conf '(.sandbox.network.allowedDomains // []) | length > 0' "hosts listed next to strictAllowlist in ~/.claude/settings.json" "$uj" ""
   conf '.autoMode.classifyAllShell == true' "every shell command goes through the classifier" "$uj" "$ubad"
 
-  # Network: one host on the list, one not.
+  # Network: a host that is not on the list. Only the proxy's own refusal counts, so no online check is needed first.
   what="a host outside the network list"
   if jq -e -n --argjson p "${pj:-null}" --argjson u "${uj:-null}" '[$p, $u | .sandbox?.network?.allowedDomains[]?] | any(. == "example.com" or . == "*.com" or . == "*")' >/dev/null 2>&1; then
     line "not tested: network (the test host example.com is on a network list)"
   elif ! command -v curl >/dev/null; then line "not tested: network (curl is not installed)"
-  elif ! curl -q -s -o /dev/null --max-time 5 https://pypi.org; then line "not tested: network (offline, or the listed host is unreachable)"
   elif hdr=$(curl -q -s -o /dev/null -D - -w 'connect=%{http_connect}' --max-time 5 https://example.com); then line "tested: NOT BLOCKED  $what"
   elif [ -n "$outside" ]; then line "not tested: network (a host outside the list was refused, but this run is outside the sandbox)"
   else

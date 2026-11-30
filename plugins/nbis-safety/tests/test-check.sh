@@ -73,7 +73,6 @@ mkdir -p "$fakebin" "$nocurl" "$home/.ssh"
 cat > "$fakebin/curl" <<'EOF'
 #!/bin/sh
 case "$CURL_MODE" in open) exit 0 ;; offline) exit 6 ;; esac
-case "$*" in *pypi.org*) exit 0 ;; esac
 case "$CURL_MODE" in
   tls) exit 60 ;;
   otherproxy) printf 'HTTP/1.1 403 Forbidden\r\n\r\nconnect=403'; exit 56 ;;
@@ -162,8 +161,9 @@ out=$(CHECK_PROC=$tmp/proc-masked verify split)
 expect 'tested: blocked  reading a blocked project folder'
 out=$(verify open)
 expect 'tested: NOT BLOCKED  a host outside the network list'
+# offline: a failure, but not the proxy's refusal (no host from the list is pinged first: an R-only list has no pypi.org)
 out=$(verify offline)
-expect 'not tested: network (offline'
+expect 'not tested: network (example.com failed'
 refuse 'tested: blocked  a host'
 # a failure that is not the sandbox proxy's refusal is no block: a TLS error, or a 403 from another proxy
 for m in tls otherproxy; do
