@@ -10,14 +10,13 @@
 set -u
 verify=
 [ "${1:-}" = --verify ] && { verify=1; shift; }
-here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+[ -z "$verify" ] && here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "${1:-.}" || exit 1
 project=$(pwd -P)
 
-# shellcheck source=lib-project.sh disable=SC1091  # lib-project.sh is checked on its own
-. "$here/lib-project.sh"
-
+# --verify runs from the lone copy in .nbis-safety/, so it needs nothing from lib-project.sh
 if [ -n "$verify" ]; then
+  say() { printf '%s\n' "$*"; }
   status=0
   line() { say "$*"; case $* in *": NO "*|*": NOT BLOCKED "*) status=1 ;; esac; }
   p=.claude/settings.json l=.claude/settings.local.json u=~/.claude/settings.json
@@ -113,6 +112,9 @@ if [ -n "$verify" ]; then
   fi
   exit "$status"
 fi
+
+# shellcheck source=lib-project.sh disable=SC1091  # lib-project.sh is checked on its own
+. "$here/lib-project.sh"
 
 check_claude_version
 

@@ -65,7 +65,8 @@ expect 'SKIPPED (holds the project, never allow it): ~/work'
 refuse_line '~/work'
 
 # --verify: one line per protection. No test touches the network: curl is a stub that CURL_MODE steers.
-check=$here/../skills/safe-setup/check.sh
+check=$tmp/lone/check.sh   # a lone copy, as safe-setup places it in .nbis-safety/
+mkdir -p "$tmp/lone" && cp "$here/../skills/safe-setup/check.sh" "$check"
 fakebin=$tmp/fakebin
 nocurl=$tmp/nocurl
 mkdir -p "$fakebin" "$nocurl" "$home/.ssh"
