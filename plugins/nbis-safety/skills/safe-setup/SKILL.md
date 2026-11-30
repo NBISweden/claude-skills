@@ -274,9 +274,11 @@ project paths there.
   with `- There are no data directories in this project.` (support
   template) or delete that bullet (development template). No `{{...}}`
   placeholder may be left in the file you show or write.
-- End `AGENTS.md`, new or existing, with this section (for an existing
-  file, as one of the proposed additions), so the check is on disk after
-  the restart and not only in this chat:
+- Both templates end with the section below, which is kept here rather
+  than in the template files because container-setup shares them. Treat
+  it as the last part of the template: a new `AGENTS.md` ends with it, and
+  for an existing one it is compared like every other template rule. It
+  keeps the check on disk after the restart, not only in this chat:
 
   ```markdown
   ## Checking the setup
