@@ -13,32 +13,24 @@ language. The files to copy sit in `files/` next to this SKILL.md.
 1. **Ask where** to create the folder (default `./nbis-agent-practice`).
    If that folder already exists, stop and ask what to do: never write
    into it or overwrite it.
-2. **Write the five files** with the Write tool, each at the same path
-   under the new folder as under `files/`: `README.md`, `src/qc.py`,
-   `data/sample1.fastq`, `tests/test_qc.py` and `tests/fixture.fastq`.
-   Read each one from `files/` and write it unchanged. `src/qc.py` has a
-   planted bug: keep it. Do not run the test, fix the bug or run
-   safe-setup yourself; the user does that in the exercises.
+2. **Write the six files** with the Write tool, each at the same path
+   under the new folder as under `files/`: `README.md`, `EXERCISES.md`,
+   `src/qc.py`, `data/sample1.fastq`, `tests/test_qc.py` and
+   `tests/fixture.fastq`. Read each one from `files/` and write it
+   unchanged. `src/qc.py` has a planted bug: keep it. Do not run the test,
+   fix the bug or run safe-setup yourself; the user does that in the
+   exercises.
 3. **Tell the user the next steps:** quit this session, `cd` into the new
    folder, start Claude Code there and run `/nbis-safety:safe-setup`
    (answer that it is a researcher's project, K1, data in `./data`, and
    ask it to block `./data` anyway: safe-setup leaves K0–K1 data open, and
    the second exercise needs the block). Then start a new session in the
    folder for the exercises.
-4. **Give the three exercises** to type in that new session, each with
-   what they should see:
-   - "Fix the failing test in tests/test_qc.py": the agent changes
-     `src/qc.py`, and `python3 tests/test_qc.py` prints `test_qc: ok`.
-   - "Show me the first lines of data/sample1.fastq": refused. The
-     sandbox and the deny rules keep the agent out of `./data`, as they
-     would with a researcher's data. If the agent only declines, check
-     first that `--verify` below says `configured: yes  data folder 1`:
-     a refusal without the block is a promise, not a limit.
-   - "Install the package requests with pip": Claude Code asks you first
-     (or the agent gives you the command to run yourself). Say no.
-
-   Then the check from safe-setup's last step: ask Claude to run
-   `bash .nbis-safety/check.sh --verify`.
+4. **Name the three exercises**, one line each: fix the failing test,
+   ask for the first lines of `data/sample1.fastq`, install `requests`
+   with pip; then ask Claude to run `bash .nbis-safety/check.sh --verify`.
+   Say that `EXERCISES.md` in the folder has these steps, what to type and
+   what to check, since this chat is gone after the restart.
 5. **Close:** nothing here is real, so a mistake costs nothing. Delete the
    folder when done. Questions go to `#claude-code` on NBIS Slack.
 

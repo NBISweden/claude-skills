@@ -3,6 +3,7 @@
 Everything here is made up: the code, the test and the reads. Nothing in
 it belongs to anyone, so a mistake here costs nothing.
 
+- `EXERCISES.md`: what to do, step by step, and what to check.
 - `src/qc.py`: computes the mean Phred quality of a FASTQ file. It has a
   bug.
 - `tests/test_qc.py`: a test that fails because of that bug. Run it from
