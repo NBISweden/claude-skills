@@ -86,8 +86,8 @@ Source: *docs* is Claude Code's documentation, *ours* is our own decision.
 | A failed command is not retried outside the sandbox | docs | none | **not verified** | |
 | Claude Code refuses to start when the sandbox cannot (`failIfUnavailable`) | docs | none | **not verified** | |
 | Memory is off for a researcher's project | docs | `--verify` reads the key | configured only, **not verified** | |
-| `check.sh --verify` in a session reports the read block as blocked | ours | `claude -p`, sandbox on | verified | 2.1.322, Ubuntu 26.04, 2026-11-10; again 2.1.332, 2026-11-27 (record 4) |
-| `check.sh --verify` in a session counts a host as blocked only on the sandbox proxy's own refusal | ours | `claude -p`, sandbox on; other failures in `tests/test-check.sh` | verified: `tested: blocked` | 2.1.332, Ubuntu 26.04, 2026-11-27 (record 4) |
+| `check.sh --verify` in a session reports the read block as blocked | ours | `claude -p`, sandbox on | verified | 2.1.322, Ubuntu 26.04, 2026-11-10; again 2.1.332, 2026-11-27 (record 4) and from a lone copy, 2026-11-30 (record 5) |
+| `check.sh --verify` in a session counts a host as blocked only on the sandbox proxy's own refusal | ours | `claude -p`, sandbox on; other failures in `tests/test-check.sh` | verified: `tested: blocked` | 2.1.332, Ubuntu 26.04, 2026-11-27 (record 4); again 2026-11-30, with no online check first (record 5) |
 | `check.sh --verify` outside the sandbox reports NOT BLOCKED and exits 1 | ours | `tests/test-check.sh` and a run outside the sandbox | verified outside the sandbox; typed with `!` **not verified** (interactive) | 2.1.322, Ubuntu 26.04, 2026-11-10 |
 | safe-setup → new session → `--verify` | ours | `claude -p` sessions (record 4); by hand in an interactive session | verified headless; by hand **not done — interactive** | 2.1.332, Ubuntu 26.04, 2026-11-27 |
 | After a refused host, a command can be re-run with that host listed for it alone | | seen in record 4 | **not verified**: what approves such a re-run | 2.1.332, Ubuntu 26.04, 2026-11-27 |
@@ -146,3 +146,15 @@ project was under home, as a user would have it.
   listed if it needs it. What approves such a re-run is not verified. Without
   `strictAllowlist` the list was never a hard limit, so this changes no claim
   above.
+
+## Record 5: the check after review, 2026-11-30
+
+Claude Code 2.1.332, Ubuntu 26.04, `claude -p --model sonnet`, auto mode, in the
+practice project from record 4. `check.sh` from this branch copied alone into
+`.nbis-safety/`, as safe-setup places it (it no longer needs `lib-project.sh` for
+`--verify`). Run by Claude: `tested: blocked` for the read, now counted only from
+the mount over the test folder, since `/proc/self/mountinfo` is readable on
+Linux; `tested: blocked` for the host outside the list, with no online check
+first; the three lines that need `~/.claude/settings.json` `unknown`, as the
+project's own settings break none of them; exit 0. Control in a terminal:
+`NOT BLOCKED` twice, the note on what the configured lines cannot see, exit 1.
