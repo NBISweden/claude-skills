@@ -274,6 +274,17 @@ project paths there.
   with `- There are no data directories in this project.` (support
   template) or delete that bullet (development template). No `{{...}}`
   placeholder may be left in the file you show or write.
+- End `AGENTS.md`, new or existing, with this section (for an existing
+  file, as one of the proposed additions), so the check is on disk after
+  the restart and not only in this chat:
+
+  ```markdown
+  ## Checking the setup
+
+  When I ask you to check the setup, run `bash .nbis-safety/check.sh --verify`
+  and show me what it prints. I run it again after changing settings or
+  adding data.
+  ```
 - `CLAUDE.md`: make sure it contains the line `@AGENTS.md`, so Claude Code
   reads the same file as Copilot, Codex, Cursor and Gemini. A `CLAUDE.md` in
   this or any parent directory stops Claude Code from reading `AGENTS.md`
