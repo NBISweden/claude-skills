@@ -17,8 +17,8 @@ project=$(pwd -P)
 # --verify runs from the lone copy in .nbis-safety/, so it needs nothing from lib-project.sh
 if [ -n "$verify" ]; then
   say() { printf '%s\n' "$*"; }
-  status=0
-  line() { say "$*"; case $* in *": NO "*|*": NOT BLOCKED "*) status=1 ;; esac; }
+  status=0 notblocked=
+  line() { say "$*"; case $* in *": NO "*) status=1 ;; *": NOT BLOCKED "*) status=1 notblocked=1 ;; esac; }
   p=.claude/settings.json l=.claude/settings.local.json u=~/.claude/settings.json
   pbad='' ubad='' pj='' uj='' aj=''
   # Claude Code's merge: a later file overrides single values, lists from every file add up
@@ -120,6 +120,7 @@ if [ -n "$verify" ]; then
       *) line "not tested: network (example.com failed, but not with the sandbox's refusal: DNS, TLS, a timeout or another proxy)" ;;
     esac
   fi
+  [ -n "$notblocked" ] && say "note: the configured lines read only the project's settings files and ~/.claude/settings.json. A --settings argument or managed settings can override them: where a tested line says NOT BLOCKED, that is what holds."
   exit "$status"
 fi
 

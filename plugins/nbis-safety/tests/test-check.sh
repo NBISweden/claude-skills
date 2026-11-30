@@ -105,6 +105,7 @@ out=$(verify open); code=$?
 expect 'tested: NOT BLOCKED  reading a blocked project folder'
 exit_is 1
 [[ $out == note:* ]] || { echo "FAIL: the first line is not a note"; fail=1; }
+expect 'note: the configured lines read only'   # a --settings argument can override what they read
 refuse 'tested: blocked'
 out=$(verify split)
 refuse 'tested: blocked'
@@ -143,6 +144,7 @@ expect 'configured: yes  home is blocked for shell commands'
 expect 'configured: yes  data folder 1'
 expect 'configured: yes  no command is excluded from the sandbox'
 exit_is 0
+refuse 'note: the configured lines'
 refuse './data'
 refuse 's1.fastq'
 refuse 'CANARYREAD'
