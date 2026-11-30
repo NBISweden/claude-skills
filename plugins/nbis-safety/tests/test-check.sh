@@ -131,9 +131,9 @@ printf ' \n' > "$home/.claude/settings.json"; rm "$proj/.claude/settings.local.j
 out=$(verify split)
 expect 'configured: unknown  network list is a hard limit'
 mv "$home/.claude/settings.json.keep" "$home/.claude/settings.json"
-# a folder that refuses entry, as the macOS sandbox does it
+# a folder that refuses entry, as the macOS sandbox does it (no mountinfo there)
 chmod 000 "$proj/.nbis-safety/blocked"
-out=$(verify split); code=$?
+out=$(CHECK_PROC=$tmp/noproc verify split); code=$?
 chmod 755 "$proj/.nbis-safety/blocked"
 [ "$(id -u)" = 0 ] || expect 'tested: blocked  reading a blocked project folder'
 expect 'tested: blocked  a host outside the network list'
@@ -148,6 +148,18 @@ refuse './data'
 refuse 's1.fastq'
 refuse 'CANARYREAD'
 refuse 'id_canary'
+# where mountinfo is readable (Linux) only a mount over the folder counts, never a refusal to enter it
+mkdir -p "$tmp/proc-other/self" "$tmp/proc-masked/self"
+echo '22 1 8:1 / / rw,relatime shared:1 - ext4 /dev/sda1 rw' > "$tmp/proc-other/self/mountinfo"
+{ cat "$tmp/proc-other/self/mountinfo"
+  echo "40 22 0:60 / $(cd "$proj" && pwd -P)/.nbis-safety/blocked ro,nosuid - tmpfs tmpfs ro"; } > "$tmp/proc-masked/self/mountinfo"
+chmod 000 "$proj/.nbis-safety/blocked"
+out=$(CHECK_PROC=$tmp/proc-other verify split)
+chmod 755 "$proj/.nbis-safety/blocked"
+refuse 'tested: blocked  reading a blocked project folder'
+expect 'not tested: reading a blocked project folder (the test file is missing or empty'
+out=$(CHECK_PROC=$tmp/proc-masked verify split)
+expect 'tested: blocked  reading a blocked project folder'
 out=$(verify open)
 expect 'tested: NOT BLOCKED  a host outside the network list'
 out=$(verify offline)

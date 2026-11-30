@@ -36,10 +36,13 @@ if [ -n "$verify" ]; then
     # user, project and local together, for the protections a user setting can undo
     [ -z "$pbad$ubad" ] && aj=$(jq -n --argjson u "$uj" --argjson p "$pj" "$merge"' m($u; $p)')
   fi
-  masked() {   # $1: folder; true when the sandbox visibly hides it
-    local abs; abs=$(cd "$1" 2>/dev/null && pwd -P) || return 0   # cannot enter: refused
-    ls "$1" >/dev/null 2>&1 || return 0
-    [ -r /proc/self/mountinfo ] && awk -v d="$abs" '$5 == d { f = 1 } END { exit !f }' /proc/self/mountinfo
+  masked() {   # $1: folder in the project; true when the sandbox visibly hides it
+    # Linux: only a mount of its own counts, since a folder can refuse entry for other reasons (chmod 000).
+    # macOS has no mountinfo: there the sandbox refuses entering or listing the folder.
+    local mi=${CHECK_PROC:-/proc}/self/mountinfo
+    if [ -r "$mi" ]; then awk -v d="$project/$1" '$5 == d { f = 1 } END { exit !f }' "$mi"
+    else ! (cd "$1" 2>/dev/null && ls . >/dev/null 2>&1)
+    fi
   }
   conf() {   # $1: jq test, $2: what, $3: settings JSON, $4: why it is unknown, if it is
     if [ -n "$4" ]; then line "configured: unknown  $2 ($4)"
