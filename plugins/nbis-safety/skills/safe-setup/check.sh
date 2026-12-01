@@ -151,7 +151,11 @@ if [ -n "$verify" ]; then
     # Only the sandbox proxy's own refusal counts, read as Claude Code reads it; DNS, TLS and timeouts prove nothing
     shopt -s nocasematch
     case $hdr in
-      *"x-proxy-error: blocked-by-allowlist"*connect=403|*"x-deny-reason: host_not_allowed"*connect=403) line "tested: blocked  $what" ;;
+      *"x-proxy-error: blocked-by-allowlist"*connect=403|*"x-deny-reason: host_not_allowed"*connect=403)
+        line "tested: blocked  $what, for a plain command"
+        # tested 2.1.332: without strictAllowlist, an agent's per-command allowed_domains connected in auto mode, unasked
+        jq -e '.sandbox.network.strictAllowlist == true' <<<"$uj" >/dev/null 2>&1 ||
+          say "note: unless strictAllowlist is on, the agent can list a host for a single command, and in auto mode nothing asks first." ;;
       *) line "not tested: network (example.com failed, but not with the sandbox's refusal: DNS, TLS, a timeout or another proxy)" ;;
     esac
   fi

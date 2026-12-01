@@ -163,6 +163,8 @@ refuse 'tested: blocked  reading a blocked project folder'
 expect 'not tested: reading a blocked project folder (the test file is missing or empty'
 out=$(CHECK_PROC=$tmp/proc-masked verify split)
 expect 'tested: blocked  reading a blocked project folder'
+expect 'tested: blocked  a host outside the network list, for a plain command'
+refuse 'note: unless strictAllowlist is on'   # it is on, in the readable user settings
 out=$(verify open)
 expect 'tested: NOT BLOCKED  a host outside the network list'
 # offline: a failure, but not the proxy's refusal (no host from the list is pinged first: an R-only list has no pypi.org)
@@ -262,6 +264,9 @@ refuse 'broken'
 # 7. no user settings file (in the sandbox it can be hidden, not missing)
 setup "$support" ''
 out=$(verify)
+rm "$proj/.nbis-safety/blocked/canary"   # not outside the sandbox, so the network is tested
+out=$(verify)
+expect 'note: unless strictAllowlist is on, the agent can list a host for a single command'
 expect 'configured: unknown  network list is a hard limit'
 expect 'configured: unknown  no setting weakens the sandbox'
 refuse 'check.sh: line'
