@@ -184,15 +184,18 @@ session in the project: it prints one line per protection, *configured*,
 test file the skill places in a blocked folder. safe-setup puts a copy of the check in the project, so the command is
 `bash .nbis-safety/check.sh --verify`. A read counts as *tested: blocked*
 only when the sandbox visibly hides the test folder; anything less clear
-is *not tested*.
+is *not tested*. Once it does, home and each data folder are tested the
+same way, so a setting in any file that re-opens one shows as *NOT
+BLOCKED*. The settings also keep the agent from changing them, the check
+or `AGENTS.md`; edit those yourself.
 
 Tested with Claude Code 2.1.318 on Ubuntu 26.04 (CLI) and macOS 27.0.1 (CLI,
 VS Code extension and Claude Desktop): shell commands inside the sandbox
 could not read `~/.ssh`, the data directory or `.env`. What has been
 verified since, on which version and platform, and what has not, is in
 [VERIFICATION.md](plugins/nbis-safety/VERIFICATION.md). Not verified there
-so far: the `pip`, `uv`, `conda`,
-`mamba`, `npm` and push `ask` rules, memory off, a failed command not being
+so far: the `uv`, `conda`, `mamba` and `npm` `ask` rules, memory off, a
+failed command not being
 retried outside the sandbox, `ssh` and `rsync` failing inside it, and the
 Windows/WSL2 note.
 
