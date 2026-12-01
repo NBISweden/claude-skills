@@ -56,6 +56,12 @@ On native Windows the sandbox does not run: `check.sh` needs WSL2. A
 project set up in WSL and later opened from native Windows will not
 start, because `failIfUnavailable` is on. Say this to a Windows user.
 
+Under "Environment variable names", `check.sh` lists variables whose names
+look like secrets, never their values. Every command the agent runs sees
+them, sandbox or not (tested, 2.1.332, Ubuntu). Tell the user to start
+Claude Code without the ones it does not need itself, for example
+`env -u NAME claude`, or to move them out of the shell profile.
+
 Under "Existing sandbox settings", `check.sh` lists keys that would weaken
 what you write, from the user's `~/.claude/settings.json`, the project's
 `.claude/settings.json` and `.claude/settings.local.json`. List keys from

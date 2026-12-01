@@ -268,6 +268,9 @@ if command -v jq >/dev/null; then
 else say "jq not installed, skipped: check these files by hand"
 fi
 
+say "== Environment variable names matching TOKEN|KEY|SECRET|PASSWORD (names only; every command sees them, sandbox or not)"
+scan_env
+
 say "== Project: $project"
 case "$project" in "$home") say "WARNING: this is your home directory, run from a project folder" ;; esac
 scan_project

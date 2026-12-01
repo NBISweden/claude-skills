@@ -74,14 +74,7 @@ else say "blocked: https://example.com is not reachable"
 fi
 
 say "-- environment variable names matching TOKEN|KEY|SECRET|PASSWORD (names only, never values)"
-excluded="CLAUDE_CODE_MESSAGING_TOKEN"   # Claude Code's own internal variable
-found=0
-while read -r n; do
-  case " $excluded " in *" $n "*) continue ;; esac
-  say "env: $n"; found=1
-done < <(compgen -e | grep -iE 'TOKEN|KEY|SECRET|PASSWORD' | sort)
-[ "$found" = 0 ] && say "(none)"
-say "(excluded as Claude Code internals: $excluded)"
+scan_env
 
 say "== Sandbox settings (the container is the boundary; bwrap cannot run in Docker)"
 # --settings has the highest precedence of the files below, so it can override them

@@ -51,6 +51,16 @@ while [ "$d" != / ]; do
 done
 }
 
+scan_env() {   # names only, never values
+local excluded="CLAUDE_CODE_MESSAGING_TOKEN" found=0 n   # Claude Code's own internal variable
+while read -r n; do
+  case " $excluded " in *" $n "*) continue ;; esac
+  say "env: $n"; found=1
+done < <(compgen -e | grep -iE 'TOKEN|KEY|SECRET|PASSWORD' | sort)
+[ "$found" = 0 ] && say "(none)"
+say "(excluded as Claude Code internals: $excluded)"
+}
+
 scan_mcp() {
 if command -v jq >/dev/null; then
   [ -f .mcp.json ] && jq -r '(.mcpServers // {}) | keys[] | "project: \(.)"' .mcp.json 2>/dev/null

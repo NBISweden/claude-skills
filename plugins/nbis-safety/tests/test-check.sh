@@ -27,7 +27,7 @@ printf '#!/bin/sh\n' > "$home/other/bin/nextflow"
 printf '#!/bin/sh\n' > "$home/opt/r4/bin/Rscript"
 chmod +x "$venv/bin/python3" "$home/.local/bin/snakemake" "$home/other/bin/nextflow" "$home/opt/r4/bin/Rscript"
 
-out=$(HOME=$home PATH="$venv/bin:$home/.local/bin:$home/other/bin:$home/opt/r4/bin:$PATH" CONDA_PREFIX=$home/work \
+out=$(HOME=$home PATH="$venv/bin:$home/.local/bin:$home/other/bin:$home/opt/r4/bin:$PATH" CONDA_PREFIX=$home/work MY_API_TOKEN=canary-env-value \
   bash "$here/../skills/safe-setup/check.sh" "$proj" 2>&1)
 fail=0
 expect() { grep -qF -- "$1" <<<"$out" || { echo "FAIL: output lacks '$1'"; fail=1; }; }
@@ -41,6 +41,8 @@ expect '== Sandbox dependencies'
 refuse 'canary-secret-value'
 refuse 'canary-nested-value'
 refuse 'CANARYREAD'
+expect 'env: MY_API_TOKEN'
+refuse 'canary-env-value'
 # toolchain: the venv root, not the first directory under home
 expect '~/research/code/.venv'
 refuse_line '~/research'
