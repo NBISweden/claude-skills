@@ -31,7 +31,18 @@ printf '#!/bin/sh\n' > "$home/other/bin/nextflow"
 printf '#!/bin/sh\n' > "$home/opt/r4/bin/Rscript"
 chmod +x "$venv/bin/python3" "$home/.local/bin/snakemake" "$home/other/bin/nextflow" "$home/opt/r4/bin/Rscript"
 
-out=$(HOME=$home PATH="$venv/bin:$home/.local/bin:$home/other/bin:$home/opt/r4/bin:$PATH" CONDA_PREFIX=$home/work MY_API_TOKEN=canary-env-value \
+# mounted storage: a cluster project area and a USB disk are listed, system and home mounts are not
+mkdir -p "$tmp/proc-st/self"
+hr=$(cd "$home" && pwd -P) above=$(cd "$tmp" && pwd -P)   # resolved, as check.sh compares them
+{ echo '22 1 8:1 / / rw - ext4 /dev/sda1 rw'
+  echo '23 22 8:2 / /boot/efi rw - vfat /dev/sda2 rw'
+  echo '24 22 0:5 / /snap/core/1 ro - squashfs /dev/loop0 ro'
+  echo '25 22 0:6 / /run/user/1000 rw - tmpfs tmpfs rw'
+  echo "26 22 8:3 / $above rw - ext4 /dev/sda3 rw"
+  echo "27 22 0:7 / $hr/Private rw - ecryptfs x rw"
+  echo '28 22 0:8 / /proj/sens2023 rw - nfs4 srv:/proj rw'
+  printf '%s\n' '29 22 8:17 / /media/u/USB\040disk rw - exfat /dev/sdb1 rw'; } > "$tmp/proc-st/self/mountinfo"
+out=$(CHECK_PROC=$tmp/proc-st HOME=$home PATH="$venv/bin:$home/.local/bin:$home/other/bin:$home/opt/r4/bin:$PATH" CONDA_PREFIX=$home/work MY_API_TOKEN=canary-env-value \
   bash "$here/../skills/safe-setup/check.sh" "$proj" 2>&1)
 fail=0
 expect() { grep -qF -- "$1" <<<"$out" || { echo "FAIL: output lacks '$1'"; fail=1; }; }
@@ -58,6 +69,9 @@ expect '~/.local/bin'
 expect '~/other/bin'
 refuse_line '~/other'
 expect '~/opt/r4'
+expect 'mount: /proj/sens2023'
+expect 'mount: /media/u/USB disk'
+for m in / /boot/efi /snap/core/1 /run/user/1000 "$above" "$hr/Private"; do refuse_line "mount: $m"; done
 refuse '\~'   # bash 3.2 kept the backslash of a literal \~
 # a CONDA_PREFIX that holds the project is never re-opened
 expect 'SKIPPED (holds the project, never allow it): ~/work'

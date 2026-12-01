@@ -238,6 +238,20 @@ tilde='~/'
 if [ "${#dirs[@]}" -gt 0 ]; then printf '%s\n' "${dirs[@]/#/$tilde}" | sort -u; else say "(none)"; fi
 [ "${#skipped[@]}" -gt 0 ] && printf 'SKIPPED (holds the project, never allow it): %s\n' "${skipped[@]/#/$tilde}" | sort -u
 
+say "== Storage outside home (readable by shell commands unless blocked like a data folder)"
+mi=${CHECK_PROC:-/proc}/self/mountinfo
+if [ -r "$mi" ]; then
+  # Not the system's own or pseudo file systems, and not home or a folder above it: denyRead covers home
+  awk -v home="$home" '{ for (i = 7; $i != "-"; i++) ; t = $(i + 1); m = $5; gsub(/\\040/, " ", m) }
+    t ~ /^(proc|sysfs|tmpfs|devpts|devtmpfs|cgroup2?|mqueue|overlay|securityfs|debugfs|tracefs|pstore|bpf|autofs|hugetlbfs|configfs|fusectl|binfmt_misc|squashfs|efivarfs|ramfs|nsfs|rpc_pipefs|fuse\.portal|fuse\.gvfsd-fuse|nfsd)$/ { next }
+    m == "/" || m ~ /^\/(boot|snap|usr|etc|proc|sys|dev|var\/lib|var\/snap|run\/snapd)(\/|$)/ { next }
+    m == home || index(home "/", m "/") == 1 || index(m, home "/") == 1 { next }
+    !seen[m]++ { print "mount: " m }' "$mi" | head -20
+elif [ -d /Volumes ]; then   # macOS: the system disk is a link to /
+  for v in /Volumes/*; do [ -e "$v" ] && [ ! -L "$v" ] && say "mount: $v"; done
+fi
+say "(done)"
+
 say "== Existing sandbox settings (merged with what safe-setup writes; review each)"
 if command -v jq >/dev/null; then
   for f in ~/.claude/settings.json .claude/settings.json .claude/settings.local.json; do

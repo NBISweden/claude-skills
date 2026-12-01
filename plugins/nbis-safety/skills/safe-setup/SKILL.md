@@ -94,7 +94,9 @@ what it allows.
 3. Where is the data: which directories inside the project (suggest the
    ones `check.sh` found, including a pipeline folder such as Nextflow's
    `work/` or Snakemake's `.snakemake/`, which hold copies of and links to
-   the data), and any outside it?
+   the data), and any outside it? Ask about each folder `check.sh` lists
+   under "Storage outside home": shell commands can read it unless it is
+   blocked like a data folder.
 4. Only for personal data: is there a data processing agreement covering
    the AI service, and is the processing registered with the data
    protection officer?
