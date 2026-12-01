@@ -348,7 +348,10 @@ Tell the user:
    `bash .nbis-safety/check.sh --verify`. (This skill's own folder is
    under home, which the sandbox hides; that is why the project has a
    copy.) It prints one line per protection:
-   *configured*, *tested* or *not tested*. A protection with no line, or a
+   *configured*, *tested* or *not tested*. Once the test folder shows the
+   sandbox's hand, it also tests home, each data folder and the protected
+   files from the sandbox's mounts (Linux), so a setting from any file
+   that re-opens one shows as NOT BLOCKED. A protection with no line, or a
    run that Claude or auto mode declined, counts as not tested. The lines
    that need `~/.claude/settings.json` say *unknown* there, since the sandbox
    hides home, unless the project's own settings already break the rule;

@@ -7,6 +7,7 @@
 #        check.sh --verify [project-dir]   what is configured, tested and not tested, one line each;
 #        exit 1 if a line says NO or NOT BLOCKED. Uses only bash builtins, jq and curl.
 # shellcheck disable=SC2154  # $home is set in lib-project.sh, which shellcheck does not follow here
+# shellcheck disable=SC2016  # the many jq programs: $x in them is jq's
 set -u
 verify=
 [ "${1:-}" = --verify ] && { verify=1; shift; }
@@ -22,7 +23,6 @@ if [ -n "$verify" ]; then
   p=.claude/settings.json l=.claude/settings.local.json u=~/.claude/settings.json
   pbad='' ubad='' pj='' uj='' aj=''
   # Claude Code's merge: a later file overrides single values, lists from every file add up
-  # shellcheck disable=SC2016  # a jq program: $a and $b are jq variables
   merge='def m($a; $b): if ($a|type) == "object" and ($b|type) == "object" then reduce ($b|keys_unsorted[]) as $k ($a; .[$k] = m($a[$k]; $b[$k]))
     elif ($a|type) == "array" and ($b|type) == "array" then $a + $b elif $b == null then $a else $b end;'
   if ! command -v jq >/dev/null; then pbad="jq is not installed" ubad=$pbad
@@ -36,12 +36,24 @@ if [ -n "$verify" ]; then
     # user, project and local together, for the protections a user setting can undo
     [ -z "$pbad$ubad" ] && aj=$(jq -n --argjson u "$uj" --argjson p "$pj" "$merge"' m($u; $p)')
   fi
-  masked() {   # $1: folder in the project; true when the sandbox visibly hides it
-    # Linux: only a mount of its own counts, since a folder can refuse entry for other reasons (chmod 000).
+  mi=${CHECK_PROC:-/proc}/self/mountinfo
+  last_mount() {   # $1: absolute path; prints "<type> <options>" of the last mount on it (Linux)
+    D=$1 awk '{ p = $5; gsub(/\\040/, " ", p) } p == ENVIRON["D"] { for (i = 7; $i != "-"; i++) ; m = $(i + 1) " " $6 }
+      END { if (m == "") exit 1; print m }' "$mi"
+  }
+  masked() {   # $1: absolute path of a folder; true when the sandbox visibly hides it
+    # Linux: the last mount on it is the sandbox's empty tmpfs. allowRead puts a bind mount on top,
+    # and a folder can refuse entry for other reasons (chmod 000), so neither counts.
     # macOS has no mountinfo: there the sandbox refuses entering or listing the folder.
-    local mi=${CHECK_PROC:-/proc}/self/mountinfo
-    if [ -r "$mi" ]; then awk -v d="$project/$1" '$5 == d { f = 1 } END { exit !f }' "$mi"
+    if [ -r "$mi" ]; then case $(last_mount "$1") in "tmpfs "*) ;; *) return 1 ;; esac
     else ! (cd "$1" 2>/dev/null && ls . >/dev/null 2>&1)
+    fi
+  }
+  tested() {   # $1: absolute path of a folder, $2: what. Run only inside the sandbox.
+    if [ ! -e "$1" ]; then line "not tested: $2 (the folder does not exist)"
+    elif masked "$1"; then line "tested: blocked  $2"
+    elif [ -r "$mi" ]; then line "tested: NOT BLOCKED  $2 (the sandbox does not hide it)"
+    else line "not tested: $2 (nothing shows the sandbox hid it)"
     fi
   }
   conf() {   # $1: jq test, $2: what, $3: settings JSON, $4: why it is unknown, if it is
@@ -68,15 +80,17 @@ if [ -n "$verify" ]; then
     if [ "$c" = "nbis-safety canary: this file holds nothing secret" ]; then read_line="tested: NOT BLOCKED  $what"
     elif [ -n "$c" ]; then read_line="not tested: $what (the test file has changed; run safe-setup again)"
     elif [ ! -d .nbis-safety/blocked ]; then read_line="not tested: $what (the test file is missing; run safe-setup again)"
-    elif masked .nbis-safety/blocked; then read_line="tested: blocked  $what"
+    elif masked "$project/.nbis-safety/blocked"; then read_line="tested: blocked  $what"
     elif [ -r . ]; then read_line="not tested: $what (the test file is missing or empty, and nothing shows the sandbox hid it; run this in a Claude session, or run safe-setup again)"
     else read_line="not tested: $what (cannot read the project folder)"
     fi
   fi
-  outside=
-  case $read_line in *"NOT BLOCKED"*)
-    outside=1
-    say "note: the test file was readable, so this ran outside the sandbox (typed with ! or in a terminal) or the sandbox is off. Ask Claude to run it in a session to test the sandbox." ;;
+  outside='' inside=''
+  case $read_line in
+    *"NOT BLOCKED"*)
+      outside=1
+      say "note: the test file was readable, so this ran outside the sandbox (typed with ! or in a terminal) or the sandbox is off. Ask Claude to run it in a session to test the sandbox." ;;
+    "tested: blocked"*) inside=1 ;;   # in the sandbox, and its hand shows: the folders below can be tested the same way
   esac
   line "$read_line"
 
@@ -94,15 +108,32 @@ if [ -n "$verify" ]; then
     | all("./.claude", "./.nbis-safety", "./AGENTS.md", "./CLAUDE.md"; IN($w[]))
     and all("Edit(/.claude/**)", "Edit(/.nbis-safety/**)", "Edit(/AGENTS.md)", "Edit(/CLAUDE.md)"; IN($d[]))' \
     "the agent cannot change its settings, this check or AGENTS.md" "$pj" "$pbad"
-  conf 'any(.denyRead[]; . == "~/" or . == "~")' "home is blocked for shell commands" "$pj" "$pbad"
+  if [ -n "$inside" ] && [ -r "$mi" ]; then   # denyWrite shows as a read-only mount on each
+    ro=1
+    for f in .claude .nbis-safety AGENTS.md CLAUDE.md; do
+      case $(last_mount "$project/$f") in *" ro,"*|*" ro") ;; *) ro='' ;; esac
+    done
+    if [ -n "$ro" ]; then line "tested: blocked  shell commands changing the settings, this check or AGENTS.md"
+    else line "tested: NOT BLOCKED  shell commands changing the settings, this check or AGENTS.md"; fi
+  fi
+  # allowRead with the same path re-opens a folder (the narrower path wins, so "." does not)
+  conf '[.sandbox.filesystem.allowRead // [] | .[] | rtrimstr("/") | select(. == "~" or . == env.HOME)] as $open
+    | any(.denyRead[]; . == "~/" or . == "~") and ($open | length == 0)' "home is blocked for shell commands" "$pj" "$pbad"
+  [ -n "$inside" ] && tested "$(cd ~ 2>/dev/null && pwd -P)" "home"
   # Data folders by number, never by path: a path can carry an identifier.
   # The matching Read() deny rule is what keeps Claude's own file tools out.
-  [ -z "$pbad" ] && while IFS= read -r d; do line "$d"; done < <(jq -r '.deny as $deny
+  [ -z "$pbad" ] && while IFS=$'\t' read -r n ok d; do
+    line "configured: $ok  data folder $n out of reach of shell commands and Claude's file tools"
+    [ -n "$inside" ] && tested "$(cd "$d" 2>/dev/null && pwd -P || printf '%s' "$d")" "data folder $n"
+  done < <(P=$project jq -r 'def abs: rtrimstr("/") | if . == "." then $ENV.P elif startswith("./") then $ENV.P + .[1:]
+      elif startswith("~/") then $ENV.HOME + .[1:] elif startswith("/") then . else $ENV.P + "/" + . end;
+    .deny as $deny | [.sandbox.filesystem.allowRead // [] | .[] | abs] as $allow
     | [.denyRead[] | rtrimstr("/") | select(. != "~" and . != "./.nbis-safety/blocked")] | to_entries[]
     | (.value | if startswith("./") then "Read(/" + .[2:] + "/**)" elif startswith("/") then "Read(/" + . + "/**)"
                else "Read(" + . + "/**)" end) as $rule
-    | "configured: \(if any($deny[]; . == $rule) then "yes" else "NO" end)  data folder \(.key + 1) out of reach of shell commands and Claude'"'"'s file tools"' \
-    <<<"$pj")
+    | (.value | abs) as $v
+    | [.key + 1, (if any($deny[]; . == $rule) and all($allow[]; . != $v and (startswith($v + "/") | not)) then "yes" else "NO" end), $v]
+    | @tsv' <<<"$pj")
   conf '.sandbox.network.strictAllowlist == true' "network list is a hard limit" "$uj" "$ubad"
   # strictAllowlist ignores a list in the project (VERIFICATION.md): without one beside it, every host is refused
   jq -e '.sandbox.network.strictAllowlist == true' <<<"$uj" >/dev/null 2>&1 &&

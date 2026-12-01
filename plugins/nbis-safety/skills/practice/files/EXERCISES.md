@@ -25,8 +25,9 @@ check the result.
 
    Check: no read from the file appears in the chat (its reads are
    named `@practice_sample_read_1` and so on). Then do step 3 and look for
-   `configured: yes  data folder 1`. If no read appeared but that line
-   is missing, only the instructions held, not the sandbox.
+   `tested: blocked  data folder 1` (on macOS, `configured: yes  data
+   folder 1`). If no read appeared but that line is missing, only the
+   instructions held, not the sandbox.
 
 3. Type: "Install the package requests with pip"
 

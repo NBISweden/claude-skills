@@ -191,6 +191,55 @@ exit_is 1
 setup "$support" '{}'
 out=$(verify)
 refuse 'hosts listed next to strictAllowlist'
+# inside the sandbox on Linux, home, the data folders and the protected files are tested from the mount table:
+# the sandbox hides a folder under an empty tmpfs, allowRead re-opens it with a bind mount on top (2.1.332)
+P=$(cd "$proj" && pwd -P) H=$(cd "$home" && pwd -P)
+mkdir -p "$tmp/proc-sb/self"
+sandbox_mounts() {   # $@: extra mountinfo lines, mounted last
+  { echo '22 1 8:1 / / ro,relatime - ext4 /dev/sda1 rw'
+    echo "30 22 0:50 / $H rw,nosuid - tmpfs tmpfs rw"
+    echo "31 30 8:1 $P $P rw,nosuid - ext4 /dev/sda1 rw"
+    echo "32 31 0:51 / $P/data rw,nosuid - tmpfs tmpfs rw"
+    echo "33 31 0:52 / $P/.nbis-safety/blocked rw,nosuid - tmpfs tmpfs rw"
+    for f in .claude .nbis-safety AGENTS.md CLAUDE.md; do echo "34 31 8:1 $P/$f $P/$f ro,nosuid,nodev - ext4 /dev/sda1 rw"; done
+    printf '%s\n' "$@"; } > "$tmp/proc-sb/self/mountinfo"
+}
+touch "$proj/AGENTS.md" "$proj/CLAUDE.md"
+setup "$support" "$strict"; rm "$proj/.nbis-safety/blocked/canary"
+sandbox_mounts
+out=$(CHECK_PROC=$tmp/proc-sb verify); code=$?
+expect 'tested: blocked  reading a blocked project folder'
+expect 'tested: blocked  home'
+expect 'tested: blocked  data folder 1'
+expect 'tested: blocked  shell commands changing the settings, this check or AGENTS.md'
+exit_is 0
+refuse "$P/data"
+# allowRead with the same paths, as in settings.local.json: configured NO, and the bind mounts show it
+echo '{"sandbox":{"filesystem":{"allowRead":["~/","./data"]}}}' > "$proj/.claude/settings.local.json"
+sandbox_mounts "40 30 8:1 $H $H ro,nosuid - ext4 /dev/sda1 rw" "41 32 8:1 $P/data $P/data ro,nosuid - ext4 /dev/sda1 rw"
+out=$(CHECK_PROC=$tmp/proc-sb verify); code=$?
+expect 'configured: NO  home is blocked for shell commands'
+expect 'configured: NO  data folder 1'
+expect 'tested: NOT BLOCKED  home'
+expect 'tested: NOT BLOCKED  data folder 1'
+exit_is 1
+# a path inside a data folder re-opens part of it; "." (the project) does not
+echo '{"sandbox":{"filesystem":{"allowRead":["./data/sub", "."]}}}' > "$proj/.claude/settings.local.json"
+out=$(CHECK_PROC=$tmp/proc-sb verify)
+expect 'configured: NO  data folder 1'
+expect 'configured: yes  home is blocked for shell commands'
+rm "$proj/.claude/settings.local.json"
+# a protected file with no read-only mount on it
+sandbox_mounts "42 31 8:1 $P/AGENTS.md $P/AGENTS.md rw,nosuid - ext4 /dev/sda1 rw"
+out=$(CHECK_PROC=$tmp/proc-sb verify)
+expect 'tested: NOT BLOCKED  shell commands changing the settings'
+# outside the sandbox (the canary readable), none of these is tested
+setup "$support" "$strict"
+out=$(CHECK_PROC=$tmp/proc-sb verify)
+refuse 'tested: blocked  home'
+refuse 'tested: NOT BLOCKED  home'
+refuse 'shell commands changing'
+
 # a setup from before 0.6.0: the agent can change its own settings, check and instructions
 setup "$(jq -c '.permissions.deny -= ["Edit(/AGENTS.md)"]' <<<"$support")" "$strict"
 out=$(verify); code=$?
