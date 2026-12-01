@@ -184,13 +184,16 @@ Start from this, then adjust as listed:
   outside home are readable by default.
 - **K0–K1 data** that is already public needs no data entries.
 - **Both kinds of work:** add
-  `"ask": ["Bash(pip install *)", "Bash(uv add *)", "Bash(uv pip install *)",
-  "Bash(conda install *)", "Bash(mamba install *)", "Bash(npm install *)",
+  `"ask": ["Bash(pip install *)", "Bash(pip3 install *)", "Bash(python -m pip install *)",
+  "Bash(python3 -m pip install *)", "Bash(uv add *)", "Bash(uv pip install *)",
+  "Bash(conda install *)", "Bash(mamba install *)", "Bash(pixi add *)", "Bash(npm install *)",
   "Bash(Rscript -e *install*)", "Bash(R -e *install*)"]`
   to `permissions` (the R rules cover `install.packages` and
   `BiocManager::install`): Claude Code asks for these in every mode, even when the
-  sandbox or auto mode would approve the command. The listed install
-  commands ask; an install written another way may not.
+  sandbox or auto mode would approve the command. They are prompts, not a
+  limit: an install written another way (a full path to `pip`, a script
+  that installs) does not ask. Without the `pip3`, `python -m pip` and
+  `pixi` rules those three ran unasked (tested, 2.1.332, Ubuntu).
 - **NBIS's own open code:** drop `autoAllowBashIfSandboxed` (the default is
   `true`, so sandboxed commands run without asking) and add
   `registry.npmjs.org` if the project uses Node.
