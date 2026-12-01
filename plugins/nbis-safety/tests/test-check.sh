@@ -18,11 +18,16 @@ echo 'print(1)' > "$proj/src/a.py"
 mkdir -p "$home/.claude"
 echo '{"permissions":{"deny":["Read(/**/.env)","Read(//**/*.pem)","Read(**/.env)","Read(~/.ssh/**)"]}}' > "$home/.claude/settings.json"
 echo '{"sandbox":{"enabled":false,"autoAllowBashIfSandboxed":true,"excludedCommands":["python3 *"]}}' > "$proj/.claude/settings.local.json"
+touch "$venv/pyvenv.cfg"
+# a tool in the bin folder of a folder that also holds other projects, and one in a plain install
+mkdir -p "$home/other/bin" "$home/other/proj2" "$home/opt/r4/bin" "$home/opt/r4/lib"
 printf '#!/bin/sh\n' > "$venv/bin/python3"
 printf '#!/bin/sh\n' > "$home/.local/bin/snakemake"
-chmod +x "$venv/bin/python3" "$home/.local/bin/snakemake"
+printf '#!/bin/sh\n' > "$home/other/bin/nextflow"
+printf '#!/bin/sh\n' > "$home/opt/r4/bin/Rscript"
+chmod +x "$venv/bin/python3" "$home/.local/bin/snakemake" "$home/other/bin/nextflow" "$home/opt/r4/bin/Rscript"
 
-out=$(HOME=$home PATH="$venv/bin:$home/.local/bin:$PATH" CONDA_PREFIX=$home/work \
+out=$(HOME=$home PATH="$venv/bin:$home/.local/bin:$home/other/bin:$home/opt/r4/bin:$PATH" CONDA_PREFIX=$home/work \
   bash "$here/../skills/safe-setup/check.sh" "$proj" 2>&1)
 fail=0
 expect() { grep -qF -- "$1" <<<"$out" || { echo "FAIL: output lacks '$1'"; fail=1; }; }
@@ -41,6 +46,9 @@ expect '~/research/code/.venv'
 refuse_line '~/research'
 refuse_line '~/.local'
 expect '~/.local/bin'
+expect '~/other/bin'
+refuse_line '~/other'
+expect '~/opt/r4'
 refuse '\~'   # bash 3.2 kept the backslash of a literal \~
 # a CONDA_PREFIX that holds the project is never re-opened
 expect 'SKIPPED (holds the project, never allow it): ~/work'

@@ -199,14 +199,24 @@ keep() {   # $1: directory to re-open for reading
   case "$project/" in "$r"/*) skipped+=("${r#"$home"/}"); return ;; esac
   dirs+=("${r#"$home"/}")
 }
-root_of() {   # $1: executable path; prints the install root (the part before the last /bin/)
-  # shortcut: assumes the <root>/bin/<tool> layout of conda, venv, pyenv, nvm; fine for those
+is_install() {   # $1: folder; true when it holds an install and nothing else
+  # conda and venv mark their root; pyenv, nvm, sdkman and the like keep versions under a dot folder
+  [ -e "$1/conda-meta" ] || [ -e "$1/pyvenv.cfg" ] && return 0
+  case "$1" in "$home"/.*) return 0 ;; esac
+  local d
+  for d in "$1"/*/; do
+    case $(basename "$d") in bin|lib|lib32|lib64|libexec|include|share|man|etc|ssl) ;; *) return 1 ;; esac
+  done
+}
+root_of() {   # $1: executable path; prints the folders to re-open: the install root (the part before
+  # the last /bin/) when it holds only an install, otherwise just the bin folder: ~/work/bin must not
+  # re-open the other projects in ~/work
   local r=${1%/bin/*}
   [ "$r" = "$1" ] && r=$(dirname "$1")
   case "$r" in
     "$home") echo "$home/bin" ;;
     "$home/.local") echo "$home/.local/bin"; echo "$home/.local/lib" ;;   # not ~/.local/share
-    *) echo "$r" ;;
+    *) if [ "$r" = "$(dirname "$1")" ] || is_install "$r"; then echo "$r"; else echo "$r/bin"; fi ;;
   esac
 }
 for t in python python3 R Rscript conda mamba micromamba node nextflow snakemake java; do
