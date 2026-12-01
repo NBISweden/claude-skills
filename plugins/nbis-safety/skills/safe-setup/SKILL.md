@@ -92,7 +92,9 @@ what it allows.
    public, K2 internal, personal data (always at least K2), K3 sensitive
    (health, genetic data of people, ethics permit, clinical), or not sure.
 3. Where is the data: which directories inside the project (suggest the
-   ones `check.sh` found), and any outside it?
+   ones `check.sh` found, including a pipeline folder such as Nextflow's
+   `work/` or Snakemake's `.snakemake/`, which hold copies of and links to
+   the data), and any outside it?
 4. Only for personal data: is there a data processing agreement covering
    the AI service, and is the processing registered with the data
    protection officer?

@@ -14,6 +14,10 @@ mkdir -p "$proj/data" "$proj/src" "$proj/services/api" "$proj/.claude" "$venv/bi
 echo 'API_KEY=canary-secret-value' > "$proj/.env"
 echo 'TOKEN=canary-nested-value' > "$proj/services/api/.env"
 printf '@r1\nCANARYREAD\n+\nIIIIIIIIII\n' > "$proj/data/s1.fastq"
+mkdir -p "$proj/work/ab/cdef" "$proj/.snakemake/x" "$proj/src/work"
+ln -s ../../../data/s1.fastq "$proj/work/ab/cdef/s1.fastq"   # Nextflow stages inputs as links
+printf '@r1\nCANARYREAD\n+\nIIIIIIIIII\n' > "$proj/.snakemake/x/s1.fq.gz"
+echo 'code' > "$proj/src/work/notes.txt"   # a work folder with no data is not listed
 echo 'print(1)' > "$proj/src/a.py"
 mkdir -p "$home/.claude"
 echo '{"permissions":{"deny":["Read(/**/.env)","Read(//**/*.pem)","Read(**/.env)","Read(~/.ssh/**)"]}}' > "$home/.claude/settings.json"
@@ -37,6 +41,9 @@ refuse_line() { grep -qxF -- "$1" <<<"$out" && { echo "FAIL: output has the line
 expect './.env'
 expect './services/api/.env'
 expect './data'
+expect '      1 ./work'
+expect '      1 ./.snakemake'
+refuse './src/work'
 expect '== Sandbox dependencies'
 refuse 'canary-secret-value'
 refuse 'canary-nested-value'
