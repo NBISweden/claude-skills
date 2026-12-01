@@ -109,16 +109,24 @@ setup instead of trying nearby alternatives.
 
 Two settings can make a job cost far more than it asked for, with no error.
 
-- **Allocation.** If a job asks for more memory than the partition's
-  `MaxMemPerCPU` allows for its CPUs (`--mem-per-cpu` above the limit, or `--mem`
-  above CPUs times the limit), SLURM tries to raise the CPU count to fit (for
-  `--mem-per-cpu` it multiplies `--cpus-per-task`): `--mem=120G` at
-  `MaxMemPerCPU=4000` becomes 31 CPUs. This is best effort: the job may be
-  rejected instead. `DefMemPerCPU` is only the default for a job that asks for
-  no memory. Where the limit is
-  `MaxMemPerNode`, an over-limit job is not widened: it is rejected at submit if
-  `EnforcePartLimits` is `ALL` or `ANY`, and otherwise (the default) accepted and
-  left pending. Do not wait on it.
+- **Allocation.** A job that asks for more memory than `MaxMemPerCPU` allows per
+  CPU gets more CPUs, with no error, and is billed for them. This is best
+  effort: the job may be rejected instead. Sizes are in MB (strictly MiB). A
+  bare number is MB and `G` is 1024 MB, so `64G` is 65536 MB, not 64000. Before
+  submitting:
+  - `--mem` is per node. CPUs needed = MB ÷ `MaxMemPerCPU`, rounded up. If that
+    is more than the CPUs requested, SLURM allocates it. At `MaxMemPerCPU=4000`:
+    `--mem=120G` (122880 MB) needs 31 CPUs; `--cpus-per-task=16 --mem=64G`
+    (65536 MB) needs 17; `--cpus-per-task=16 --mem=64000M` fits.
+  - `--mem-per-cpu` above `MaxMemPerCPU`: SLURM multiplies `--cpus-per-task` by
+    (`--mem-per-cpu` ÷ `MaxMemPerCPU`, rounded up).
+  - To get what was asked, keep `--mem` at or below CPUs × `MaxMemPerCPU` in MB,
+    written with the `M` suffix, or `--mem-per-cpu` at or below `MaxMemPerCPU`.
+
+  `DefMemPerCPU` is only the default for a job that asks for no memory. Where the
+  limit is `MaxMemPerNode`, an over-limit job is not widened: it is rejected at
+  submit if `EnforcePartLimits` is `ALL` or `ANY`, and otherwise (the default)
+  accepted and left pending. Do not wait on it.
 - **Billing.** The partition's `TRESBillingWeights` set what each allocated unit
   costs. The total feeds fair-share priority and any billing limits, and is
   computed from what was allocated, not what was used.
