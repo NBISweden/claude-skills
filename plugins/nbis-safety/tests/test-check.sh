@@ -86,9 +86,10 @@ ln -s "$(command -v jq)" "$nocurl/jq"
 echo 'not a real key' > "$home/.ssh/id_canary"
 verify() { CURL_MODE=${1:-${CURL_MODE:-}} HOME=$home PATH="$fakebin:$PATH" bash "$check" --verify "$proj" 2>&1; }   # $1: curl stub mode
 support='{"sandbox":{"enabled":true,"failIfUnavailable":true,"autoAllowBashIfSandboxed":false,"allowUnsandboxedCommands":false,
-  "filesystem":{"denyRead":["~/","./data","./.nbis-safety/blocked"],"allowRead":["."],"denyWrite":["./data"]},
+  "filesystem":{"denyRead":["~/","./data","./.nbis-safety/blocked"],"allowRead":["."],"denyWrite":["./data","./.claude","./.nbis-safety","./AGENTS.md","./CLAUDE.md"]},
   "network":{"allowedDomains":["pypi.org"]}},
-  "permissions":{"deny":["Read(/data/**)","Edit(/data/**)","Read(/.nbis-safety/blocked/**)"]},"autoMemoryEnabled":false}'
+  "permissions":{"deny":["Read(/data/**)","Edit(/data/**)","Read(/.nbis-safety/blocked/**)",
+    "Edit(/.claude/**)","Edit(/.nbis-safety/**)","Edit(/AGENTS.md)","Edit(/CLAUDE.md)"]},"autoMemoryEnabled":false}'
 strict='{"sandbox":{"network":{"strictAllowlist":true,"allowedDomains":["pypi.org"]}},"autoMode":{"classifyAllShell":true}}'
 setup() {   # $1: project settings, $2: user settings ('' for no file); places a readable canary
   echo "$1" > "$proj/.claude/settings.json"
@@ -143,6 +144,7 @@ expect 'configured: yes  memory off'
 expect 'configured: yes  home is blocked for shell commands'
 expect 'configured: yes  data folder 1'
 expect 'configured: yes  no command is excluded from the sandbox'
+expect 'configured: yes  the agent cannot change its settings'
 exit_is 0
 refuse 'note: the configured lines'
 refuse './data'
@@ -189,6 +191,14 @@ exit_is 1
 setup "$support" '{}'
 out=$(verify)
 refuse 'hosts listed next to strictAllowlist'
+# a setup from before 0.6.0: the agent can change its own settings, check and instructions
+setup "$(jq -c '.permissions.deny -= ["Edit(/AGENTS.md)"]' <<<"$support")" "$strict"
+out=$(verify); code=$?
+expect 'configured: NO  the agent cannot change its settings, this check or AGENTS.md'
+exit_is 1
+setup "$(jq -c '.sandbox.filesystem.denyWrite = ["./data"]' <<<"$support")" "$strict"
+out=$(verify)
+expect 'configured: NO  the agent cannot change its settings'
 # 4. sandbox off
 setup "$(jq -c '.sandbox.enabled = false' <<<"$support")" "$strict"
 out=$(verify); code=$?

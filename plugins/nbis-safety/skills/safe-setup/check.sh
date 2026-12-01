@@ -90,6 +90,10 @@ if [ -n "$verify" ]; then
     conf '.autoMemoryEnabled == false' "memory off" "$pj" "$pbad"
   else line "not tested: memory off (NBIS's own open code keeps memory)"
   fi
+  conf '(.sandbox.filesystem.denyWrite // [] | map(rtrimstr("/"))) as $w | .deny as $d
+    | all("./.claude", "./.nbis-safety", "./AGENTS.md", "./CLAUDE.md"; IN($w[]))
+    and all("Edit(/.claude/**)", "Edit(/.nbis-safety/**)", "Edit(/AGENTS.md)", "Edit(/CLAUDE.md)"; IN($d[]))' \
+    "the agent cannot change its settings, this check or AGENTS.md" "$pj" "$pbad"
   conf 'any(.denyRead[]; . == "~/" or . == "~")' "home is blocked for shell commands" "$pj" "$pbad"
   # Data folders by number, never by path: a path can carry an identifier.
   # The matching Read() deny rule is what keeps Claude's own file tools out.

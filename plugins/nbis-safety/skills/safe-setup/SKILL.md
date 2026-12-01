@@ -124,7 +124,7 @@ Start from this, then adjust as listed:
     "filesystem": {
       "denyRead": ["~/", "./.nbis-safety/blocked"],
       "allowRead": [".", "~/.gitconfig"],
-      "denyWrite": []
+      "denyWrite": ["./.claude", "./.nbis-safety", "./AGENTS.md", "./CLAUDE.md"]
     },
     "network": {
       "allowedDomains": ["pypi.org", "files.pythonhosted.org", "conda.anaconda.org",
@@ -135,11 +135,18 @@ Start from this, then adjust as listed:
     "deny": ["Read(~/.ssh/**)", "Read(~/.aws/**)", "Read(~/.config/gh/**)",
              "Read(/**/.env)", "Read(/**/.env.*)", "Read(/**/*.pem)", "Read(/**/*.key)",
              "Read(/**/*.p12)", "Read(/**/.netrc)", "Read(/**/id_rsa*)", "Read(/**/id_ed25519*)",
-             "Read(/**/credentials*)", "Read(/.nbis-safety/blocked/**)"]
+             "Read(/**/credentials*)", "Read(/.nbis-safety/blocked/**)",
+             "Edit(/.claude/**)", "Edit(/.nbis-safety/**)", "Edit(/AGENTS.md)", "Edit(/CLAUDE.md)"]
   }
 }
 ```
 
+- **The setup itself:** the `denyWrite` entries and the four `Edit(...)`
+  rules keep the agent from changing its own settings, `check.sh` and
+  instructions. Without them a shell command can rewrite `check.sh`,
+  `AGENTS.md` and `CLAUDE.md`, and in auto mode Claude's Edit tool can
+  change `.claude/settings.json` without asking (tested, 2.1.332, Ubuntu).
+  Keep them for both kinds of work. The user edits these files by hand.
 - **Test file:** `./.nbis-safety/blocked` in `denyRead` and `Read(/.nbis-safety/blocked/**)`
   keep the test file from step 5 out of reach the same way as a data
   folder, so `check.sh --verify` can test the block without touching real
@@ -300,10 +307,16 @@ is not there yet, show the result, and point out any weakening key from
 step 1 that the user chose to keep), append to an existing `CLAUDE.md`,
 and show a diff against an existing `AGENTS.md`.
 
-Copy this skill's `check.sh` to `.nbis-safety/check.sh` (overwrite an older copy: it is ours), and write `.nbis-safety/blocked/canary` first, before `.claude/settings.json`, with
+Copy this skill's `check.sh` to `.nbis-safety/check.sh` (overwrite an older copy: it is ours), and write `.nbis-safety/blocked/canary` with
 the Write tool, containing exactly the line
 `nbis-safety canary: this file holds nothing secret`. Do not overwrite it:
 if it exists, leave it as it is.
+
+Write `.claude/settings.json` last. Once it is in place it denies writes to
+`.claude/`, `.nbis-safety/`, `AGENTS.md` and `CLAUDE.md`. On a later run
+those writes are refused: show each change in full (for `check.sh`, the
+`cp` command with both full paths) and tell the user to make it in a
+terminal or editor.
 
 `.claude/settings.json` holds paths from this machine. Offer to add
 `.claude/settings.json` and `.nbis-safety/` to `.gitignore` (append each
