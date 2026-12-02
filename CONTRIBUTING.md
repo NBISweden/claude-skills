@@ -104,6 +104,16 @@ project set up with safe-setup, as `plugins/nbis-safety/VERIFICATION.md`
 describes, and add a dated record there. An eval cannot do this: the eval
 harness replaces the project's sandbox with its own.
 
+### Merging
+
+Merge your own pull request once it has one approval, every review thread
+is resolved and `static` is green. Use **squash**, with the pull request's
+title as a Conventional Commits subject, so `main` gets one commit per pull
+request. A push after the approval dismisses it: ask again. If another pull
+request has taken your version number in the meantime, bump yours once more
+before merging. A red eval does not block the merge, but say in the pull
+request why it is fine to merge anyway.
+
 ## Removal
 
 Items without an owner, or whose evals fail on `main` for more than a
