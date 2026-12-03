@@ -11,8 +11,21 @@ user, not only your own session. Examples are SLURM; adapt them only once the
 site's scheduler is known (§6). If the project's own rules (`AGENTS.md`) are
 stricter than this skill, they win.
 
-Write commands with long options (`--dry-run`, not `-n`) so the user can read
-and review them; use a short option only when there is no long one.
+## Write commands the user can follow
+
+Write for a user new to the shell, unless the user or `AGENTS.md` says
+otherwise.
+
+- Use long options (`--dry-run`, not `-n`); a short option only when there is
+  no long one.
+- Prefer commands they can look up (`ls`, `cat`, `tail`, `grep`, `squeue`,
+  `sacct`) over `awk`, `sed`, `xargs` or `jq` one-liners.
+- Give each command one purpose. A short pipe such as `grep ... | tail ...` is
+  fine.
+- Do not hide steps in `$(...)` or a loop. Put a longer procedure in a script
+  file. Run a wait loop (§3) as its own command.
+- If a command's purpose is not clear from reading it, say what it is for in
+  the message just before it.
 
 If a rule says to ask and nobody can answer (the user is away, or the run is
 headless), do only the steps that need no answer, stop, and list the open
