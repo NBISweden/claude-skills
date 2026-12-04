@@ -39,6 +39,11 @@ submission.
 - Anything that does real work (a tool on real data, multi-threaded processing,
   large copies or compression, more than a few seconds of CPU) goes through
   `srun`/`sbatch` (or the site's equivalent), not bare SSH execution.
+- A submitted job runs outside any sandbox around you, so `srun`/`sbatch` can
+  do what the sandbox blocks. Before the first submission on a host, ask whether
+  submitting is allowed, and reuse the answer for the session. If `AGENTS.md`
+  already says, follow it. If the answer is no, write the job script and give
+  the user the command to run.
 - Cheap commands are fine directly: reading logs, `--version` checks,
   `squeue`/`sacct`, `cat`/`tail` on small files.
 - If unsure which side of the line a command falls on, ask. "It should only
