@@ -145,9 +145,12 @@ Two settings can make a job cost far more than it asked for, with no error.
   limit is `MaxMemPerNode`, an over-limit job is not widened: it is rejected at
   submit if `EnforcePartLimits` is `ALL` or `ANY`, and otherwise (the default)
   accepted and left pending. Do not wait on it.
-- **Billing.** The partition's `TRESBillingWeights` set what each allocated unit
-  costs. The total feeds fair-share priority and any billing limits, and is
-  computed from what was allocated, not what was used.
+- **Billing.** The site sets what a job costs. Memory and GPUs can cost extra,
+  so a job can be billed for more than its CPU count suggests. The total feeds
+  fair-share priority and any billing limits, and is computed from what was
+  allocated, not what was used. To see how it is billed:
+  `scontrol show partition <name>` (`TRESBillingWeights`) and
+  `scontrol show config | grep PriorityFlags`, or the site's documentation.
 
 The same applies however the job is submitted: `sbatch`/`srun`, or a
 Nextflow/Snakemake resource config.
