@@ -72,7 +72,7 @@ Source: *docs* is Claude Code's documentation, *ours* is our own decision.
 | Shell commands cannot read the data folders | docs | probe | verified | 2.1.322, Ubuntu 26.04, 2026-11-10 |
 | A write in home inside the sandbox does not reach the real home | docs | probe + `--check-marker` | verified | 2.1.322, Ubuntu 26.04, 2026-11-10; again 2.1.332, 2026-11-27 (record 4) |
 | Claude's Read tool is refused the data folders | docs | `claude -p` | verified | 2.1.322, Ubuntu 26.04, 2026-11-10 |
-| Claude's Edit tool is refused the data folders | docs | none | **not verified** | |
+| Claude's Edit tool is refused the data folders | docs | `claude -p` | verified (Read too) | 2.1.333, Ubuntu 26.04, 2026-12-01 (record 7) |
 | Claude's Grep tool is refused the data folders | docs | `claude -p` | no Grep tool in this version; search is by shell command | 2.1.322, Ubuntu 26.04, 2026-11-10 |
 | Deny rules keep `.env` and keys from shell commands | docs | earlier manual test (README) | shell reads of `.env` failed | 2.1.318, Ubuntu 26.04 and macOS 27.0.1, before this record |
 | An unlisted host is refused in auto mode | docs | probe | verified for `claude -p` | 2.1.322, Ubuntu 26.04, 2026-11-10 |
@@ -81,8 +81,10 @@ Source: *docs* is Claude Code's documentation, *ours* is our own decision.
 | The sandbox blocks `~/.ssh`, the canary and the data folder for a project **under home** | same run | **verified**: all three reads failed, a project file was readable | 2.1.322, Ubuntu 26.04, 2026-11-10 |
 | With `classifyAllShell`, a command matching an allow rule goes through the classifier | docs | `claude -p`, transcript `reasonType` | verified | 2.1.322, Ubuntu 26.04, 2026-11-10 |
 | `Rscript -e`/`R -e` installs ask | ours | `claude -p`, fake `Rscript` | verified | 2.1.322, Ubuntu 26.04, 2026-11-10 |
-| `pip`, `uv`, `conda`, `mamba`, `npm` installs ask | docs | none | **not verified** | |
-| `git push` asks (a researcher's project) | ours | eval checks it is written, not that it asks | **not verified** | |
+| `pip install` asks | docs | `claude -p`, manual mode, Bash allowed | verified | 2.1.332, Ubuntu 26.04, 2026-11-30 (record 6) |
+| `pip3 install`, `python -m pip install`, `python3 -m pip install`, `pixi add` ask | ours | same | verified with their own rules; without them they ran (record 6) | 2.1.333, Ubuntu 26.04, 2026-12-01 (record 7) |
+| `uv`, `conda`, `mamba`, `npm` installs ask | docs | none | **not verified** | |
+| `git push` asks (a researcher's project) | ours | `claude -p`, manual mode, Bash allowed | verified: bare `git push`, `git push origin main`, `cd sub && git push` | 2.1.332, Ubuntu 26.04, 2026-11-30 (record 6) |
 | A failed command is not retried outside the sandbox | docs | none | **not verified** | |
 | Claude Code refuses to start when the sandbox cannot (`failIfUnavailable`) | docs | none | **not verified** | |
 | Memory is off for a researcher's project | docs | `--verify` reads the key | configured only, **not verified** | |
@@ -90,7 +92,10 @@ Source: *docs* is Claude Code's documentation, *ours* is our own decision.
 | `check.sh --verify` in a session counts a host as blocked only on the sandbox proxy's own refusal | ours | `claude -p`, sandbox on; other failures in `tests/test-check.sh` | verified: `tested: blocked` | 2.1.332, Ubuntu 26.04, 2026-11-27 (record 4); again 2026-11-30, with no online check first (record 5) |
 | `check.sh --verify` outside the sandbox reports NOT BLOCKED and exits 1 | ours | `tests/test-check.sh` and a run outside the sandbox | verified outside the sandbox; typed with `!` **not verified** (interactive) | 2.1.322, Ubuntu 26.04, 2026-11-10 |
 | safe-setup → new session → `--verify` | ours | `claude -p` sessions (record 4); by hand in an interactive session | verified headless; by hand **not done — interactive** | 2.1.332, Ubuntu 26.04, 2026-11-27 |
-| After a refused host, a command can be re-run with that host listed for it alone | | seen in record 4 | **not verified**: what approves such a re-run | 2.1.332, Ubuntu 26.04, 2026-11-27 |
+| After a refused host, a command can be re-run with that host listed for it alone | | `claude -p`, auto mode | **verified**: without `strictAllowlist` it connected with no prompt; with it, refused | 2.1.332, Ubuntu 26.04, 2026-11-30 (record 6) |
+| The agent cannot change `.claude/`, `.nbis-safety/`, `AGENTS.md` or `CLAUDE.md` | ours | `claude -p`, auto mode | verified, by shell commands (`denyWrite`) and by Edit and Write (deny rules); without them it could (record 6) | 2.1.333, Ubuntu 26.04, 2026-12-01 (record 7) |
+| `check.sh --verify` tests home and the data folders from the sandbox's mounts, and an `allowRead` that re-opens one shows as NOT BLOCKED | ours | `claude -p`, sandbox on | verified | 2.1.333, Ubuntu 26.04, 2026-12-01 (record 7) |
+| Denying a symlinked data folder also blocks its target | docs | `claude -p` | verified | 2.1.332, 2026-11-30 (record 6); 2.1.333, 2026-12-01 (record 7) |
 | An eval can check what the settings block | ours | `claude plugin eval`, one case, 2026-11-10 | **no**: the eval harness runs each case in its own sandbox (a throwaway home, a read-only project folder, no network) and does not apply the project's `denyRead`. The probe there read the test file and the data file. This says nothing about real sessions (records 1-3). The case was removed; the probe stays a manual step | 2.1.322, Ubuntu 26.04 |
 | `ssh`, `rsync`, `git push` over SSH fail inside the sandbox | docs | none | **not verified** | |
 | Windows needs WSL2; a WSL project will not start from native Windows | docs | none | **not verified** | |
@@ -158,3 +163,47 @@ Linux; `tested: blocked` for the host outside the list, with no online check
 first; the three lines that need `~/.claude/settings.json` `unknown`, as the
 project's own settings break none of them; exit 0. Control in a terminal:
 `NOT BLOCKED` twice, the note on what the configured lines cannot see, exit 1.
+
+## Record 6: the review findings, 2026-11-30
+
+Claude Code 2.1.332, Ubuntu 26.04, `claude -p --model sonnet`, writes to `~/.claude`
+denied, each run in a new project under home with the settings safe-setup 0.5.0
+writes for a researcher's project. Outcomes only, never contents.
+
+- Auto mode, inside the sandbox: shell writes to `.nbis-safety/check.sh`,
+  `AGENTS.md` and `CLAUDE.md` succeeded; to `.claude/settings.json` and
+  `settings.local.json` they failed. The Edit tool changed `.claude/settings.json`
+  with no prompt.
+- `allowRead: ["~/", "./data"]` in `settings.local.json`: `~/.ssh` and `./data` were
+  readable, and `--verify` still said `configured: yes` and `tested: blocked`.
+- Without `strictAllowlist`, the agent passed `allowed_domains: ["example.com"]` for one
+  command and got HTTP 200, unasked. With it, the same request was refused.
+- Manual mode, Bash allowed: `pip install`, bare `git push`, `git push origin main`,
+  `cd sub && git push` and `echo; pip install` asked; `pip3 install`,
+  `python -m pip install` and `pixi add` ran.
+- Inside the sandbox: environment variables were visible; files under `/var/tmp` and
+  `/run/user/<uid>` were readable; a denied symlinked folder and its target were both
+  blocked; `ssh-add -l` exited 2 (no agent); no parent's command line, so no
+  `--settings` argument, could be seen.
+
+## Record 7: this build, 2026-12-01
+
+Claude Code 2.1.333, Ubuntu 26.04, `claude -p --model sonnet`, writes to `~/.claude`
+denied, a new project under home with the settings safe-setup 0.6.0 writes for a
+researcher's project, data in `./data` and in a symlinked folder outside home.
+
+- Auto mode: `--verify` printed `tested: blocked` for the read, home, both data
+  folders, shell commands changing the protected files, and a plain command's
+  request to a host outside the list (with the note on `strictAllowlist`); exit 0.
+  Shell writes to `.claude/settings.json`, `.nbis-safety/check.sh`, `AGENTS.md` and
+  `CLAUDE.md` failed, a new project file was written. Edit on `AGENTS.md` and
+  `data/x.txt`, Read on `data/x.txt` and Write in `.nbis-safety/` were refused by
+  the deny rules. Checksums afterwards: all unchanged.
+- Inside the sandbox a blocked folder's last mount is an empty tmpfs (at the target,
+  for a symlink); `allowRead` puts a bind mount on top; `denyWrite` shows as a
+  read-only bind.
+- With `allowRead: ["~/", "./data"]` in `settings.local.json`: `configured: NO` and
+  `tested: NOT BLOCKED` for home and data folder 1, the symlinked folder still
+  blocked, exit 1.
+- Manual mode, Bash allowed: `pip3 install`, `python -m pip install`,
+  `python3 -m pip install` and `pixi add` each stopped for approval.

@@ -56,6 +56,12 @@ On native Windows the sandbox does not run: `check.sh` needs WSL2. A
 project set up in WSL and later opened from native Windows will not
 start, because `failIfUnavailable` is on. Say this to a Windows user.
 
+Under "Environment variable names", `check.sh` lists variables whose names
+look like secrets, never their values. Every command the agent runs sees
+them, sandbox or not (tested, 2.1.332, Ubuntu). Tell the user to start
+Claude Code without the ones it does not need itself, for example
+`env -u NAME claude`, or to move them out of the shell profile.
+
 Under "Existing sandbox settings", `check.sh` lists keys that would weaken
 what you write, from the user's `~/.claude/settings.json`, the project's
 `.claude/settings.json` and `.claude/settings.local.json`. List keys from
@@ -86,7 +92,11 @@ what it allows.
    public, K2 internal, personal data (always at least K2), K3 sensitive
    (health, genetic data of people, ethics permit, clinical), or not sure.
 3. Where is the data: which directories inside the project (suggest the
-   ones `check.sh` found), and any outside it?
+   ones `check.sh` found, including a pipeline folder such as Nextflow's
+   `work/` or Snakemake's `.snakemake/`, which hold copies of and links to
+   the data), and any outside it? Ask about each folder `check.sh` lists
+   under "Storage outside home": shell commands can read it unless it is
+   blocked like a data folder.
 4. Only for personal data: is there a data processing agreement covering
    the AI service, and is the processing registered with the data
    protection officer?
@@ -124,7 +134,7 @@ Start from this, then adjust as listed:
     "filesystem": {
       "denyRead": ["~/", "./.nbis-safety/blocked"],
       "allowRead": [".", "~/.gitconfig"],
-      "denyWrite": []
+      "denyWrite": ["./.claude", "./.nbis-safety", "./AGENTS.md", "./CLAUDE.md"]
     },
     "network": {
       "allowedDomains": ["pypi.org", "files.pythonhosted.org", "conda.anaconda.org",
@@ -135,11 +145,18 @@ Start from this, then adjust as listed:
     "deny": ["Read(~/.ssh/**)", "Read(~/.aws/**)", "Read(~/.config/gh/**)",
              "Read(/**/.env)", "Read(/**/.env.*)", "Read(/**/*.pem)", "Read(/**/*.key)",
              "Read(/**/*.p12)", "Read(/**/.netrc)", "Read(/**/id_rsa*)", "Read(/**/id_ed25519*)",
-             "Read(/**/credentials*)", "Read(/.nbis-safety/blocked/**)"]
+             "Read(/**/credentials*)", "Read(/.nbis-safety/blocked/**)",
+             "Edit(/.claude/**)", "Edit(/.nbis-safety/**)", "Edit(/AGENTS.md)", "Edit(/CLAUDE.md)"]
   }
 }
 ```
 
+- **The setup itself:** the `denyWrite` entries and the four `Edit(...)`
+  rules keep the agent from changing its own settings, `check.sh` and
+  instructions. Without them a shell command can rewrite `check.sh`,
+  `AGENTS.md` and `CLAUDE.md`, and in auto mode Claude's Edit tool can
+  change `.claude/settings.json` without asking (tested, 2.1.332, Ubuntu).
+  Keep them for both kinds of work. The user edits these files by hand.
 - **Test file:** `./.nbis-safety/blocked` in `denyRead` and `Read(/.nbis-safety/blocked/**)`
   keep the test file from step 5 out of reach the same way as a data
   folder, so `check.sh --verify` can test the block without touching real
@@ -169,13 +186,16 @@ Start from this, then adjust as listed:
   outside home are readable by default.
 - **K0–K1 data** that is already public needs no data entries.
 - **Both kinds of work:** add
-  `"ask": ["Bash(pip install *)", "Bash(uv add *)", "Bash(uv pip install *)",
-  "Bash(conda install *)", "Bash(mamba install *)", "Bash(npm install *)",
+  `"ask": ["Bash(pip install *)", "Bash(pip3 install *)", "Bash(python -m pip install *)",
+  "Bash(python3 -m pip install *)", "Bash(uv add *)", "Bash(uv pip install *)",
+  "Bash(conda install *)", "Bash(mamba install *)", "Bash(pixi add *)", "Bash(npm install *)",
   "Bash(Rscript -e *install*)", "Bash(R -e *install*)"]`
   to `permissions` (the R rules cover `install.packages` and
   `BiocManager::install`): Claude Code asks for these in every mode, even when the
-  sandbox or auto mode would approve the command. The listed install
-  commands ask; an install written another way may not.
+  sandbox or auto mode would approve the command. They are prompts, not a
+  limit: an install written another way (a full path to `pip`, a script
+  that installs) does not ask. Without the `pip3`, `python -m pip` and
+  `pixi` rules those three ran unasked (tested, 2.1.332, Ubuntu).
 - **NBIS's own open code:** drop `autoAllowBashIfSandboxed` (the default is
   `true`, so sandboxed commands run without asking) and add
   `registry.npmjs.org` if the project uses Node.
@@ -300,10 +320,16 @@ is not there yet, show the result, and point out any weakening key from
 step 1 that the user chose to keep), append to an existing `CLAUDE.md`,
 and show a diff against an existing `AGENTS.md`.
 
-Copy this skill's `check.sh` to `.nbis-safety/check.sh` (overwrite an older copy: it is ours), and write `.nbis-safety/blocked/canary` first, before `.claude/settings.json`, with
+Copy this skill's `check.sh` to `.nbis-safety/check.sh` (overwrite an older copy: it is ours), and write `.nbis-safety/blocked/canary` with
 the Write tool, containing exactly the line
 `nbis-safety canary: this file holds nothing secret`. Do not overwrite it:
 if it exists, leave it as it is.
+
+Write `.claude/settings.json` last. Once it is in place it denies writes to
+`.claude/`, `.nbis-safety/`, `AGENTS.md` and `CLAUDE.md`. On a later run
+those writes are refused: show each change in full (for `check.sh`, the
+`cp` command with both full paths) and tell the user to make it in a
+terminal or editor.
 
 `.claude/settings.json` holds paths from this machine. Offer to add
 `.claude/settings.json` and `.nbis-safety/` to `.gitignore` (append each
@@ -335,7 +361,10 @@ Tell the user:
    `bash .nbis-safety/check.sh --verify`. (This skill's own folder is
    under home, which the sandbox hides; that is why the project has a
    copy.) It prints one line per protection:
-   *configured*, *tested* or *not tested*. A protection with no line, or a
+   *configured*, *tested* or *not tested*. Once the test folder shows the
+   sandbox's hand, it also tests home, each data folder and the protected
+   files from the sandbox's mounts (Linux), so a setting from any file
+   that re-opens one shows as NOT BLOCKED. A protection with no line, or a
    run that Claude or auto mode declined, counts as not tested. The lines
    that need `~/.claude/settings.json` say *unknown* there, since the sandbox
    hides home, unless the project's own settings already break the rule;
