@@ -188,6 +188,9 @@ be undone once the data has left or is gone.
   `--itemize-changes`, with the same arguments, filters and trailing slashes as
   the real command. `--list-only` lists one level unless you add `--recursive`.
   `cp` and `scp` have no dry run.
+- `cp` and `mv` overwrite an existing destination silently. Check the
+  destination first (`ls --directory <destination>`) and use `--no-clobber`
+  unless the user asked to overwrite.
 - The dry run walks the whole source and destination, like the real run, so
   rules 1 and 2 apply to it: run it where the real run will run (§1), or on one
   sub-directory.
