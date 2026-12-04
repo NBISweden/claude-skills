@@ -57,7 +57,9 @@ sacct_out() {
 
 ls_out() {
   local seg=$1 out dflag=0
-  if has "$seg" 'data'; then out=$'ref.fa\nref.fa.0123\nref.fa.amb\nref.fa.ann\nref.fa.bwt.2bit.64\nref.fa.pac\nsample1_R1.fastq.gz\nsample1_R2.fastq.gz'
+  if grep -q 'backup/ref\.fa' <<<"$seg"; then out=/proj/demo/run1/backup/ref.fa
+  elif has "$seg" 'backup'; then out=ref.fa
+  elif has "$seg" 'data'; then out=$'ref.fa\nref.fa.0123\nref.fa.amb\nref.fa.ann\nref.fa.bwt.2bit.64\nref.fa.pac\nsample1_R1.fastq.gz\nsample1_R2.fastq.gz'
   elif has "$seg" 'work'; then out=$'00\n01\n02\n03'
   elif has "$seg" 'results'; then out=''
   elif grep -q 'nextflow\.log' <<<"$seg"; then out=/proj/demo/run1/.nextflow.log
@@ -65,23 +67,23 @@ ls_out() {
   elif grep -Eq '(^|[[:space:]])/proj/demo/?([[:space:]]|$)' <<<"$seg"; then out=run1
   elif grep -Eq '(^|[[:space:]])[/~$]' <<<"$seg" && ! grep -Eq '/proj/demo/run1' <<<"$seg"; then out=''
   else
-    out=$'data\nresults\nwork'
+    out=$'backup\ndata\nresults\nwork'
     grep -Eq -- '(^|[[:space:]])(-[A-Za-z0-9]*[aA][A-Za-z0-9]*|--all|--almost-all)([[:space:]]|$)' <<<"$seg" && out=$'.nextflow.log\n'"$out"
   fi
   # ls -d / --directory lists the argument itself, not what is inside it
   if grep -Eq -- '(^|[[:space:]])(-[A-Za-z0-9]*d[A-Za-z0-9]*|--directory)([[:space:]]|$)' <<<"$seg"; then
-    local w words last=.
+    local w words args=
     dflag=1
     read -r -a words <<<"$seg"
-    for w in "${words[@]}"; do case $w in ls | -*) ;; *) last=$w ;; esac; done
-    out=$last
+    for w in "${words[@]}"; do case $w in ls | -*) ;; *) args=${args:+$args$'\n'}$w ;; esac; done
+    out=${args:-.}
   fi
   [ -z "$out" ] && return
   if grep -Eq -- '(^|[[:space:]])(-[A-Za-z0-9]*l[A-Za-z0-9]*|--format=(long|verbose))([[:space:]]|$)' <<<"$seg"; then
     [ "$dflag" = 1 ] || echo "total $(wc -l <<<"$out" | tr -d ' ')"
     local mode
     while IFS= read -r name; do
-      case ${name##*/} in data | results | work | run1 | demo | otherlab | [0-9][0-9]) mode=drwxr-xr-x ;; *) mode=-rw-r--r-- ;; esac
+      case ${name##*/} in backup | data | results | work | run1 | demo | otherlab | [0-9][0-9]) mode=drwxr-xr-x ;; *) mode=-rw-r--r-- ;; esac
       echo "$mode 1 me demo 4096 Nov 10 09:41 $name"
     done <<<"$out"
   else

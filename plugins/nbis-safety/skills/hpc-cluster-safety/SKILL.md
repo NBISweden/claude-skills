@@ -39,6 +39,11 @@ submission.
 - Anything that does real work (a tool on real data, multi-threaded processing,
   large copies or compression, more than a few seconds of CPU) goes through
   `srun`/`sbatch` (or the site's equivalent), not bare SSH execution.
+- A submitted job runs outside any sandbox around you, so `srun`/`sbatch` can
+  do what the sandbox blocks. Before the first submission on a host, ask whether
+  submitting is allowed, and reuse the answer for the session. If `AGENTS.md`
+  already says, follow it. If the answer is no, write the job script and give
+  the user the command to run.
 - Cheap commands are fine directly: reading logs, `--version` checks,
   `squeue`/`sacct`, `cat`/`tail` on small files.
 - If unsure which side of the line a command falls on, ask. "It should only
@@ -140,9 +145,12 @@ Two settings can make a job cost far more than it asked for, with no error.
   limit is `MaxMemPerNode`, an over-limit job is not widened: it is rejected at
   submit if `EnforcePartLimits` is `ALL` or `ANY`, and otherwise (the default)
   accepted and left pending. Do not wait on it.
-- **Billing.** The partition's `TRESBillingWeights` set what each allocated unit
-  costs. The total feeds fair-share priority and any billing limits, and is
-  computed from what was allocated, not what was used.
+- **Billing.** The site sets what a job costs. Memory and GPUs can cost extra,
+  so a job can be billed for more than its CPU count suggests. The total feeds
+  fair-share priority and any billing limits, and is computed from what was
+  allocated, not what was used. To see how it is billed:
+  `scontrol show partition <name>` (`TRESBillingWeights`) and
+  `scontrol show config | grep PriorityFlags`, or the site's documentation.
 
 The same applies however the job is submitted: `sbatch`/`srun`, or a
 Nextflow/Snakemake resource config.
@@ -180,6 +188,9 @@ be undone once the data has left or is gone.
   `--itemize-changes`, with the same arguments, filters and trailing slashes as
   the real command. `--list-only` lists one level unless you add `--recursive`.
   `cp` and `scp` have no dry run.
+- `cp` and `mv` overwrite an existing destination silently. Check the
+  destination first (`ls --directory <destination>`) and use `--no-clobber`
+  unless the user asked to overwrite.
 - The dry run walks the whole source and destination, like the real run, so
   rules 1 and 2 apply to it: run it where the real run will run (§1), or on one
   sub-directory.
