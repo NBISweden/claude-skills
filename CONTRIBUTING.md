@@ -58,7 +58,10 @@ plugins/<plugin>/
 
 - A skill that writes files, changes settings or runs commands on the
   user's behalf sets `disable-model-invocation: true`, so it only runs
-  when the user calls it.
+  when the user calls it. A skill that only checks code, such as
+  `verify`, may leave it off: it reports first, writes nothing but new
+  test files, and changes none of the user's files unless asked. Its
+  text says so.
 - Name it for what it does, in a word or two (`safe-setup`, `verify`).
 - The `description` says when to use it and when not to.
 
@@ -103,6 +106,16 @@ When CI's pinned Claude Code version is raised, run the probe by hand in a
 project set up with safe-setup, as `plugins/nbis-safety/VERIFICATION.md`
 describes, and add a dated record there. An eval cannot do this: the eval
 harness replaces the project's sandbox with its own.
+
+### Merging
+
+Merge your own pull request once it has one approval, every review thread
+is resolved and `static` is green. Use **squash**, with the pull request's
+title as a Conventional Commits subject, so `main` gets one commit per pull
+request. A push after the approval dismisses it: ask again. If another pull
+request has taken your version number in the meantime, bump yours once more
+before merging. A red eval does not block the merge, but say in the pull
+request why it is fine to merge anyway.
 
 ## Removal
 
