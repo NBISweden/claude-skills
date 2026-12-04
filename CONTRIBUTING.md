@@ -58,7 +58,10 @@ plugins/<plugin>/
 
 - A skill that writes files, changes settings or runs commands on the
   user's behalf sets `disable-model-invocation: true`, so it only runs
-  when the user calls it.
+  when the user calls it. A skill that only checks code, such as
+  `verify`, may leave it off: it reports first, writes nothing but new
+  test files, and changes none of the user's files unless asked. Its
+  text says so.
 - Name it for what it does, in a word or two (`safe-setup`, `verify`).
 - The `description` says when to use it and when not to.
 
