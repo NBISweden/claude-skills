@@ -146,9 +146,13 @@ Two settings can make a job cost far more than it asked for, with no error.
   submit if `EnforcePartLimits` is `ALL` or `ANY`, and otherwise (the default)
   accepted and left pending. Do not wait on it.
 - **Billing.** The site sets what a job costs. Memory and GPUs can cost extra,
-  so a job can be billed for more than its CPU count suggests. The total feeds
-  fair-share priority and any billing limits, and is computed from what was
-  allocated, not what was used. To see how it is billed:
+  so a job can be billed for more than its CPU count suggests. You are billed
+  for what you are allocated, not what the job uses. The scheduler may raise
+  an under-requested resource to match a per-CPU memory ratio set by the site,
+  so a job that asks for 4 GB with 16 CPUs can end up with 64 GB, or 16 CPUs
+  with 64 GB can end up with more CPUs. Check the allocation after submitting
+  (`scontrol show job <id>`). Fair-share priority and any billing limits count
+  this cost. To see how it is billed:
   `scontrol show partition <name>` (`TRESBillingWeights`) and
   `scontrol show config | grep PriorityFlags`, or the site's documentation.
 
