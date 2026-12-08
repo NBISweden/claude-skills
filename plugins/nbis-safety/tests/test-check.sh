@@ -320,6 +320,11 @@ setup "$(jq -c '.sandbox.excludedCommands = ["python3 *"]' <<<"$support")" "$str
 echo '{"sandbox":{"excludedCommands":[]}}' > "$proj/.claude/settings.local.json"
 out=$(verify)
 expect 'configured: NO  no command is excluded from the sandbox'
+# an allowRead in the user settings re-opens home and a data folder too
+setup "$support" "$(jq -c --arg d "$proj/data" '.sandbox.filesystem.allowRead = ["~/", $d]' <<<"$strict")"
+out=$(verify)
+expect 'configured: NO  home is blocked for shell commands'
+expect 'configured: NO  data folder 1'
 # 8. settings.local.json turns the sandbox off
 setup "$support" "$strict"
 echo '{"sandbox":{"enabled":false}}' > "$proj/.claude/settings.local.json"

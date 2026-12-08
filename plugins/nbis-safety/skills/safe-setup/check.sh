@@ -119,8 +119,8 @@ if [ -n "$verify" ]; then
     else line "tested: NOT BLOCKED  shell commands changing the settings, this check or AGENTS.md"; fi
   fi
   # allowRead with the same path re-opens a folder (the narrower path wins, so "." does not)
-  conf '[.sandbox.filesystem.allowRead // [] | .[] | rtrimstr("/") | select(. == "~" or . == env.HOME)] as $open
-    | any(.denyRead[]; . == "~/" or . == "~") and ($open | length == 0)' "home is blocked for shell commands" "$pj" "$pbad"
+  both '[.sandbox.filesystem.allowRead // [] | .[] | rtrimstr("/") | select(. == "~" or . == env.HOME)] as $open
+    | any(.denyRead[]; . == "~/" or . == "~") and ($open | length == 0)' "home is blocked for shell commands"
   [ -n "$inside" ] && tested "$(cd ~ 2>/dev/null && pwd -P)" "home"
   # Data folders by number, never by path: a path can carry an identifier.
   # The matching Read() deny rule is what keeps Claude's own file tools out.
@@ -135,7 +135,7 @@ if [ -n "$verify" ]; then
                else "Read(" + . + "/**)" end) as $rule
     | (.value | abs) as $v
     | [.key + 1, (if any($deny[]; . == $rule) and all($allow[]; . != $v and (startswith($v + "/") | not)) then "yes" else "NO" end), $v]
-    | @tsv' <<<"$pj")
+    | @tsv' <<<"${aj:-$pj}")
   conf '.sandbox.network.strictAllowlist == true' "network list is a hard limit" "$uj" "$ubad"
   # strictAllowlist ignores a list in the project (VERIFICATION.md): without one beside it, every host is refused
   [ -z "$ubad" ] && jq -e '.sandbox.network.strictAllowlist == true' <<<"$uj" >/dev/null 2>&1 &&
