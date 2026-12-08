@@ -32,7 +32,8 @@ if [ -n "$verify" ]; then
     pj=$(jq -e -s "$merge"' if length > 0 and all(.[]; type == "object") then reduce .[] as $x ({}; m(.; $x))
       | . + {denyRead: (.sandbox.filesystem.denyRead // []), deny: (.permissions.deny // [])} else empty end' \
       "${files[@]}" 2>/dev/null) || pbad="cannot read $p${files[1]:+ or $l}"
-    uj=$(jq -e 'if type == "object" then . else empty end' "$u" 2>/dev/null) || ubad="cannot read ~/.claude/settings.json"
+    # jq 1.6 exits 0 on an empty file
+    uj=$(jq -e 'if type == "object" then . else empty end' "$u" 2>/dev/null) && [ -n "$uj" ] || ubad="cannot read ~/.claude/settings.json"
     # user, project and local together, for the protections a user setting can undo
     [ -z "$pbad$ubad" ] && aj=$(jq -n --argjson u "$uj" --argjson p "$pj" "$merge"' m($u; $p)')
   fi
@@ -136,7 +137,7 @@ if [ -n "$verify" ]; then
     | @tsv' <<<"$pj")
   conf '.sandbox.network.strictAllowlist == true' "network list is a hard limit" "$uj" "$ubad"
   # strictAllowlist ignores a list in the project (VERIFICATION.md): without one beside it, every host is refused
-  jq -e '.sandbox.network.strictAllowlist == true' <<<"$uj" >/dev/null 2>&1 &&
+  [ -z "$ubad" ] && jq -e '.sandbox.network.strictAllowlist == true' <<<"$uj" >/dev/null 2>&1 &&
     conf '(.sandbox.network.allowedDomains // []) | length > 0' "hosts listed next to strictAllowlist in ~/.claude/settings.json" "$uj" ""
   conf '.autoMode.classifyAllShell == true' "every shell command goes through the classifier" "$uj" "$ubad"
 
@@ -154,7 +155,7 @@ if [ -n "$verify" ]; then
       *"x-proxy-error: blocked-by-allowlist"*connect=403|*"x-deny-reason: host_not_allowed"*connect=403)
         line "tested: blocked  $what, for a plain command"
         # tested 2.1.332: without strictAllowlist, an agent's per-command allowed_domains connected in auto mode, unasked
-        jq -e '.sandbox.network.strictAllowlist == true' <<<"$uj" >/dev/null 2>&1 ||
+        { [ -z "$ubad" ] && jq -e '.sandbox.network.strictAllowlist == true' <<<"$uj" >/dev/null 2>&1; } ||
           say "note: unless strictAllowlist is on, the agent can list a host for a single command, and in auto mode nothing asks first." ;;
       *) line "not tested: network (example.com failed, but not with the sandbox's refusal: DNS, TLS, a timeout or another proxy)" ;;
     esac
