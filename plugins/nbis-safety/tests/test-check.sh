@@ -234,10 +234,10 @@ sandbox_mounts() {   # $@: extra mountinfo lines, mounted last
     echo "31 30 8:1 $P $P rw,nosuid - ext4 /dev/sda1 rw"
     echo "32 31 0:51 / $P/data rw,nosuid - tmpfs tmpfs rw"
     echo "33 31 0:52 / $P/.nbis-safety/blocked rw,nosuid - tmpfs tmpfs rw"
-    for f in .claude .nbis-safety AGENTS.md CLAUDE.md; do echo "34 31 8:1 $P/$f $P/$f ro,nosuid,nodev - ext4 /dev/sda1 rw"; done
+    for f in .claude .nbis-safety AGENTS.md CLAUDE.md; do [ -e "$P/$f" ] && echo "34 31 8:1 $P/$f $P/$f ro,nosuid,nodev - ext4 /dev/sda1 rw"; done
     printf '%s\n' "$@"; } > "$tmp/proc-sb/self/mountinfo"
 }
-touch "$proj/AGENTS.md" "$proj/CLAUDE.md"
+touch "$proj/AGENTS.md"   # no CLAUDE.md: a missing file has no mount
 setup "$support" "$strict"; rm "$proj/.nbis-safety/blocked/canary"
 sandbox_mounts
 out=$(CHECK_PROC=$tmp/proc-sb verify); code=$?

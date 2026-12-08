@@ -112,6 +112,7 @@ if [ -n "$verify" ]; then
   if [ -n "$inside" ] && [ -r "$mi" ]; then   # denyWrite shows as a read-only mount on each
     ro=1
     for f in .claude .nbis-safety AGENTS.md CLAUDE.md; do
+      [ -e "$project/$f" ] || continue   # safe-setup adds CLAUDE.md only to a project that has one
       case $(last_mount "$project/$f") in *" ro,"*|*" ro") ;; *) ro='' ;; esac
     done
     if [ -n "$ro" ]; then line "tested: blocked  shell commands changing the settings, this check or AGENTS.md"
