@@ -246,9 +246,10 @@ Report in three parts:
      mount only the project (`-v "$PWD":/work`)
    - `docker.sock` or `podman.sock`: never mount it, it gives root on the host
    - uid 0: run as a non-root user (`--user`)
-   - network `OPEN`: `--network none`, or an egress firewall or proxy that
-     allows only what is needed, such as `init-firewall.sh` in Anthropic's
-     reference devcontainer
+   - network `OPEN`: an egress firewall or proxy that allows only the
+     Claude API (`api.anthropic.com`) and the package registries the
+     project uses, such as `init-firewall.sh` in Anthropic's reference
+     devcontainer. Not `--network none`: Claude Code needs the API
    - secret-like environment variable names: do not pass them with `-e`
      or `--env-file`; the agent can read them with `env`
 
