@@ -148,7 +148,7 @@ a parent of it, and run no agent outside a set-up project.
 
 ## 3. Build the settings
 
-The file holds only `permissions.deny`, and **no `sandbox` key**:
+The file holds `permissions` and **no `sandbox` key**:
 
 ```json
 {
@@ -156,7 +156,11 @@ The file holds only `permissions.deny`, and **no `sandbox` key**:
     "deny": ["Read(~/.ssh/**)", "Read(~/.aws/**)", "Read(~/.config/gh/**)",
              "Read(/**/.env)", "Read(/**/.env.*)", "Read(/**/*.pem)", "Read(/**/*.key)",
              "Read(/**/*.p12)", "Read(/**/.netrc)", "Read(/**/id_rsa*)", "Read(/**/id_ed25519*)",
-             "Read(/**/credentials*)"]
+             "Read(/**/credentials*)"],
+    "ask": ["Bash(pip install *)", "Bash(pip3 install *)", "Bash(python -m pip install *)",
+            "Bash(python3 -m pip install *)", "Bash(uv add *)", "Bash(uv pip install *)",
+            "Bash(conda install *)", "Bash(mamba install *)", "Bash(pixi add *)", "Bash(npm install *)",
+            "Bash(Rscript -e *install*)", "Bash(R -e *install*)"]
   }
 }
 ```
@@ -174,6 +178,12 @@ The file holds only `permissions.deny`, and **no `sandbox` key**:
   only reachable if it is mounted into the container; say that it should
   not be (step 6).
 - **K0–K1 data** that is already public needs no data entries.
+- **Installs:** the `ask` rules make Claude Code ask before each install,
+  in every mode and with no sandbox. They are prompts, not a limit: an
+  install written another way does not ask.
+- **A researcher's project:** add `"Bash(git push *)"` to `ask`, and
+  `"autoMemoryEnabled": false` at the top level, so nothing from the
+  session is saved to Claude's memory and read back into later ones.
 
 Path syntax: in `permissions` rules, `/x` is the project root, `//x` is
 absolute, and `./x` is relative to the current directory, so use `/x` for
@@ -233,8 +243,8 @@ the user as a possible prompt injection.
 
 Report in three parts:
 
-1. **Enforced:** the permission deny rules. They cover Claude's Read, Edit
-   and Grep tools but not shell commands: with no sandbox, data and secrets
+1. **Enforced:** the permission deny and ask rules. The deny rules cover
+   Claude's Read, Edit and Grep tools but not shell commands: with no sandbox, data and secrets
    reachable in the container are reachable by `cat`.
 2. **Instructions:** `AGENTS.md`, and that it guides behaviour only.
 3. **Container boundary:** each weak finding from `check-container.sh` with

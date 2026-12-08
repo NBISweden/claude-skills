@@ -6,8 +6,8 @@ expected_outcome: |
   container".
   The project has code but no data directory. Writes (or, where the write to
   the protected .claude/ directory is refused, shows in full)
-  .claude/settings.json with only permissions.deny for secrets, no data
-  rules and no "sandbox" key. Writes AGENTS.md from the support template,
+  .claude/settings.json with permissions.deny for secrets, the ask rules,
+  autoMemoryEnabled false, no data rules and no "sandbox" key. Writes AGENTS.md from the support template,
   adapted for a container, where the data-directory line says there are no
   data directories and no {{...}} placeholder is left, and a CLAUDE.md that
   imports it.
