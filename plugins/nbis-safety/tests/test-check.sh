@@ -42,6 +42,8 @@ hr=$(cd "$home" && pwd -P) above=$(cd "$tmp" && pwd -P)   # resolved, as check.s
   echo "26 22 8:3 / $above rw - ext4 /dev/sda3 rw"
   echo "27 22 0:7 / $hr/Private rw - ecryptfs x rw"
   echo '28 22 0:8 / /proj/sens2023 rw - nfs4 srv:/proj rw'
+  echo '30 22 0:9 / /crex rw - autofs systemd-1 rw'   # on-demand storage, not yet opened
+  echo '31 22 0:10 / /proc/sys/fs/binfmt_misc rw - autofs systemd-1 rw'
   printf '%s\n' '29 22 8:17 / /media/u/USB\040disk rw - exfat /dev/sdb1 rw'; } > "$tmp/proc-st/self/mountinfo"
 out=$(CHECK_PROC=$tmp/proc-st HOME=$home PATH="$venv/bin:$home/.local/bin:$home/other/bin:$home/opt/r4/bin:$home/jdk-17/bin:$PATH" CONDA_PREFIX=$home/work MY_API_TOKEN=canary-env-value \
   bash "$here/../skills/safe-setup/check.sh" "$proj" 2>&1)
@@ -73,7 +75,8 @@ expect '~/opt/r4'
 grep -qxF '~/jdk-17' <<<"$out" || { echo "FAIL: output lacks the line '~/jdk-17'"; fail=1; }   # the root, not just bin
 expect 'mount: /proj/sens2023'
 expect 'mount: /media/u/USB disk'
-for m in / /boot/efi /snap/core/1 /run/user/1000 "$above" "$hr/Private"; do refuse_line "mount: $m"; done
+expect 'mount: /crex'
+for m in / /boot/efi /snap/core/1 /run/user/1000 /proc/sys/fs/binfmt_misc "$above" "$hr/Private"; do refuse_line "mount: $m"; done
 refuse '\~'   # bash 3.2 kept the backslash of a literal \~
 # a CONDA_PREFIX that holds the project is never re-opened
 expect 'SKIPPED (holds the project, never allow it): ~/work'

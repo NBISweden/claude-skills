@@ -246,7 +246,7 @@ mi=${CHECK_PROC:-/proc}/self/mountinfo
 if [ -r "$mi" ]; then
   # Not the system's own or pseudo file systems, and not home or a folder above it: denyRead covers home
   awk -v home="$home" '{ for (i = 7; $i != "-"; i++) ; t = $(i + 1); m = $5; gsub(/\\040/, " ", m) }
-    t ~ /^(proc|sysfs|tmpfs|devpts|devtmpfs|cgroup2?|mqueue|overlay|securityfs|debugfs|tracefs|pstore|bpf|autofs|hugetlbfs|configfs|fusectl|binfmt_misc|squashfs|efivarfs|ramfs|nsfs|rpc_pipefs|fuse\.portal|fuse\.gvfsd-fuse|nfsd)$/ { next }
+    t ~ /^(proc|sysfs|tmpfs|devpts|devtmpfs|cgroup2?|mqueue|overlay|securityfs|debugfs|tracefs|pstore|bpf|hugetlbfs|configfs|fusectl|binfmt_misc|squashfs|efivarfs|ramfs|nsfs|rpc_pipefs|fuse\.portal|fuse\.gvfsd-fuse|nfsd)$/ { next }
     m == "/" || m ~ /^\/(boot|snap|usr|etc|proc|sys|dev|var\/lib|var\/snap|run\/snapd)(\/|$)/ { next }
     m == home || index(home "/", m "/") == 1 || index(m, home "/") == 1 { next }
     !seen[m]++ { print "mount: " m }' "$mi" | head -20
