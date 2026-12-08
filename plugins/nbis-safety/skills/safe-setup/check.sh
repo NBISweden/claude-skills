@@ -202,8 +202,9 @@ keep() {   # $1: directory to re-open for reading
   dirs+=("${r#"$home"/}")
 }
 is_install() {   # $1: folder; true when it holds an install and nothing else
-  # conda and venv mark their root; pyenv, nvm, sdkman and the like keep versions under a dot folder
-  [ -e "$1/conda-meta" ] || [ -e "$1/pyvenv.cfg" ] && return 0
+  # conda, venv, a JDK (release) and R (library/base) mark their root;
+  # pyenv, nvm, sdkman and the like keep versions under a dot folder
+  [ -e "$1/conda-meta" ] || [ -e "$1/pyvenv.cfg" ] || [ -e "$1/release" ] || [ -d "$1/library/base" ] && return 0
   case "$1" in "$home"/.*) return 0 ;; esac
   local d
   for d in "$1"/*/; do

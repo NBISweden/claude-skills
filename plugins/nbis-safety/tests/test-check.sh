@@ -24,12 +24,13 @@ echo '{"permissions":{"deny":["Read(/**/.env)","Read(//**/*.pem)","Read(**/.env)
 echo '{"sandbox":{"enabled":false,"autoAllowBashIfSandboxed":true,"excludedCommands":["python3 *"]}}' > "$proj/.claude/settings.local.json"
 touch "$venv/pyvenv.cfg"
 # a tool in the bin folder of a folder that also holds other projects, and one in a plain install
-mkdir -p "$home/other/bin" "$home/other/proj2" "$home/opt/r4/bin" "$home/opt/r4/lib"
+mkdir -p "$home/other/bin" "$home/other/proj2" "$home/opt/r4/bin" "$home/opt/r4/lib" "$home/jdk-17/bin" "$home/jdk-17/conf"
 printf '#!/bin/sh\n' > "$venv/bin/python3"
 printf '#!/bin/sh\n' > "$home/.local/bin/snakemake"
 printf '#!/bin/sh\n' > "$home/other/bin/nextflow"
 printf '#!/bin/sh\n' > "$home/opt/r4/bin/Rscript"
-chmod +x "$venv/bin/python3" "$home/.local/bin/snakemake" "$home/other/bin/nextflow" "$home/opt/r4/bin/Rscript"
+printf '#!/bin/sh\n' > "$home/jdk-17/bin/java"; touch "$home/jdk-17/release"
+chmod +x "$venv/bin/python3" "$home/.local/bin/snakemake" "$home/other/bin/nextflow" "$home/opt/r4/bin/Rscript" "$home/jdk-17/bin/java"
 
 # mounted storage: a cluster project area and a USB disk are listed, system and home mounts are not
 mkdir -p "$tmp/proc-st/self"
@@ -42,7 +43,7 @@ hr=$(cd "$home" && pwd -P) above=$(cd "$tmp" && pwd -P)   # resolved, as check.s
   echo "27 22 0:7 / $hr/Private rw - ecryptfs x rw"
   echo '28 22 0:8 / /proj/sens2023 rw - nfs4 srv:/proj rw'
   printf '%s\n' '29 22 8:17 / /media/u/USB\040disk rw - exfat /dev/sdb1 rw'; } > "$tmp/proc-st/self/mountinfo"
-out=$(CHECK_PROC=$tmp/proc-st HOME=$home PATH="$venv/bin:$home/.local/bin:$home/other/bin:$home/opt/r4/bin:$PATH" CONDA_PREFIX=$home/work MY_API_TOKEN=canary-env-value \
+out=$(CHECK_PROC=$tmp/proc-st HOME=$home PATH="$venv/bin:$home/.local/bin:$home/other/bin:$home/opt/r4/bin:$home/jdk-17/bin:$PATH" CONDA_PREFIX=$home/work MY_API_TOKEN=canary-env-value \
   bash "$here/../skills/safe-setup/check.sh" "$proj" 2>&1)
 fail=0
 expect() { grep -qF -- "$1" <<<"$out" || { echo "FAIL: output lacks '$1'"; fail=1; }; }
@@ -69,6 +70,7 @@ expect '~/.local/bin'
 expect '~/other/bin'
 refuse_line '~/other'
 expect '~/opt/r4'
+grep -qxF '~/jdk-17' <<<"$out" || { echo "FAIL: output lacks the line '~/jdk-17'"; fail=1; }   # the root, not just bin
 expect 'mount: /proj/sens2023'
 expect 'mount: /media/u/USB disk'
 for m in / /boot/efi /snap/core/1 /run/user/1000 "$above" "$hr/Private"; do refuse_line "mount: $m"; done
